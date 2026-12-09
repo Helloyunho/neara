@@ -63,7 +63,8 @@ struct SessionToolbar: View {
                 systemImage: "xmark", tint: .red, isActive: false, label: "Disconnect",
                 action: onDisconnect)
 
-            Divider().frame(height: 20).overlay(Color.white.opacity(0.2)).padding(.horizontal, 2)
+            Divider().frame(height: 20).overlay(Color.white.opacity(0.2)).padding(
+                .horizontal, 2)
 
             toolbarButton(
                 systemImage: isKeyboardShown ? "keyboard.chevron.compact.down" : "keyboard",
@@ -107,7 +108,8 @@ struct SessionToolbar: View {
                     isDisabled: isUnlocking, label: "Unlock Mac", action: onUnlock)
             }
 
-            Divider().frame(height: 20).overlay(Color.white.opacity(0.2)).padding(.horizontal, 2)
+            Divider().frame(height: 20).overlay(Color.white.opacity(0.2)).padding(
+                .horizontal, 2)
 
             toolbarButton(
                 systemImage: "slider.horizontal.3", tint: .white, isActive: false,
@@ -120,6 +122,8 @@ struct SessionToolbar: View {
         }
         .padding(.horizontal, 6)
         .frame(height: 44)
+        .fixedSizeScrollView(.horizontal, showsIndicators: false)
+        .clipShape(Capsule())
         .glassEffect(.regular, in: Capsule())
         .glassEffectID("actions", in: glassNamespace)
         .glassEffectTransition(.matchedGeometry)

@@ -186,7 +186,7 @@ struct SessionView: View {
                 } action: { newSize in
                     if newSize.width > 0 && newSize.height > 0 { toolbarSize = newSize }
                 }
-                .highPriorityGesture(
+                .gesture(
                     DragGesture(minimumDistance: 10, coordinateSpace: .named("streamToolbarArea"))
                         .onChanged { value in toolbarDragOffset = value.translation }
                         .onEnded { value in
@@ -479,8 +479,8 @@ struct SessionView: View {
     }
 
     @State private var isToolbarCollapsed = false
-    @State private var toolbarEdge: ToolbarEdge = .trailing
-    @State private var toolbarFraction: CGFloat = 0
+    @State private var toolbarEdge: ToolbarEdge = .leading
+    @State private var toolbarFraction: CGFloat = 1
     @State private var toolbarSize = CGSize(width: 240, height: 44)
     @State private var toolbarDragOffset: CGSize = .zero
     @State private var showSettingsSheet = false
