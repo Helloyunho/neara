@@ -1,0 +1,11 @@
+// Copy this file to Local.xcconfig (gitignored) and fill in your Apple Developer Team ID.
+// You can also override BUNDLE_ID_PREFIX if you want to sign under your own bundle identifier.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// BUNDLE_ID_PREFIX = com.example
+
+// Uncomment the line below if your Apple Developer account does not have the
+// restricted `com.apple.developer.hid.virtual.device` entitlement. Neara will
+// automatically fall back to CoreGraphics events for touch and keyboard input
+// while keeping the Data Protection Keychain entitlement intact.
+// SERVER_ENTITLEMENTS = neara Server/neara-fallback.entitlements

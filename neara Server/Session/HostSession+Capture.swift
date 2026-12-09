@@ -1,0 +1,501 @@
+//
+//  HostSession+Capture.swift
+//  neara Server
+//
+//  Created by Helloyunho on 12/4/26.
+//
+
+import CoreGraphics
+import CoreMedia
+import CoreVideo
+import Foundation
+import ScreenCaptureKit
+import os
+
+// MARK: - Resource actions
+
+extension HostSession {
+    func performCreateDisplay(mode: DisplayMode, frameRate: FrameRatePreference) async throws {
+        if let existing = displayBundle {
+            if existing.mode != mode || existing.frameRate != frameRate {
+                try await existing.apply(mode: mode, frameRate: frameRate)
+            }
+            activePlan.display = true
+            return
+        }
+
+        let bundle = try await VirtualDisplayBundle.create(
+            name: Self.virtualDisplayName(for: peer.card.deviceName),
+            serial: VirtualDisplaySerial.forDevice(fingerprint: peer.card.certificateFingerprint),
+            mode: mode, frameRate: frameRate)
+
+        guard !isEnded, scope.isActive else { throw CancellationError() }
+
+        displayBundle = bundle
+        activePlan.display = true
+    }
+
+    func performDestroyDisplay() async {
+        activePlan.display = false
+        // Dropping `displayBundle` releases CGVirtualDisplay and HIDVirtualDevice.
+        displayBundle = nil
+    }
+
+    func performCreateKeyboard() async {
+        guard !isEnded, scope.isActive else { return }
+
+        if let existing = keyboardDevice, existing.state == .owned, existing.context == context {
+            activePlan.keyboard = true
+            return
+        }
+
+        let keyboard = SessionKeyboardDevice()
+        keyboardDevice = keyboard
+        isProvisioningKeyboard = true
+
+        await keyboard.prepareAndWait()
+
+        isProvisioningKeyboard = false
+
+        guard !isEnded, scope.isActive, grant.grantedCapabilities.contains(.keyboardInput) else {
+            await keyboard.releaseAndDestroy(context: context)
+            if keyboardDevice === keyboard { keyboardDevice = nil }
+            return
+        }
+
+        do {
+            try keyboard.acquire(scope: scope) { [weak self] failedContext, reason in
+                guard let self, !self.isEnded, self.context == failedContext else { return }
+
+                self.onFatalError("Keyboard dispatch failed: \(reason)")
+            }
+
+            activePlan.keyboard = true
+        } catch {
+            NearaLog.video.error(
+                "Keyboard re-acquire failed: \(String(describing: error), privacy: .public)")
+            await keyboard.releaseAndDestroy(context: context)
+            if keyboardDevice === keyboard { keyboardDevice = nil }
+        }
+    }
+
+    func performReleaseAndDestroyKeyboard() async {
+        activePlan.keyboard = false
+
+        guard let keyboard = keyboardDevice else { return }
+
+        await keyboard.releaseAndDestroy(context: context)
+
+        if keyboardDevice === keyboard { keyboardDevice = nil }
+    }
+
+    func performStartAudio() async {
+        guard !isEnded, scope.isActive, activeAudioSender == nil, audioCaptureOutput == nil,
+            let stream = captureStream, let timebase = activeCaptureTimebase,
+            let mode = currentDisplayMode
+        else { return }
+
+        let audioSender = SessionAudioSender(
+            scope: scope, grant: grant, sendSessionData: sendSessionData
+        ) { [weak self] reason in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+
+                NearaLog.video.error("Audio stream failed: \(reason, privacy: .public)")
+
+                self.performStopAudio()
+            }
+        }
+
+        let createdAudioOutput = AudioCaptureOutput(
+            scope: scope, timebase: timebase,
+            onEncodedMessage: { message in audioSender.send(message) },
+            onFailure: { [weak self] reason in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+
+                    NearaLog.video.error("Audio capture failed: \(reason, privacy: .public)")
+
+                    self.stopRemoteAudio(matching: audioSender)
+                }
+            })
+
+        do {
+            try stream.addStreamOutput(
+                createdAudioOutput, type: .audio,
+                sampleHandlerQueue: DispatchQueue(label: "dev.neara.audio", qos: .userInitiated))
+        } catch {
+            NearaLog.video.error(
+                "Failed to attach audio output: \(String(describing: error), privacy: .public)")
+            audioSender.close()
+            createdAudioOutput.shutdown()
+            return
+        }
+
+        activeAudioSender = audioSender
+        audioCaptureOutput = createdAudioOutput
+
+        let captureSize = Self.captureDimensions(for: mode, codec: currentCodec)
+        let config = SCStreamConfiguration()
+        config.width = captureSize.width
+        config.height = captureSize.height
+        config.pixelFormat = Self.capturePixelFormat(for: currentCodec)
+        config.minimumFrameInterval = CMTime(
+            value: 1, timescale: CMTimeScale(currentFrameRate.rawValue))
+        config.queueDepth = currentFrameRate == .fps120 ? 4 : 3
+        config.showsCursor = true
+        config.capturesAudio = true
+        config.sampleRate = 48000
+        config.channelCount = 2
+        config.excludesCurrentProcessAudio = true
+
+        do {
+            try await stream.updateConfiguration(config)
+
+            guard !isEnded, captureStream === stream, activeAudioSender === audioSender,
+                scope.isActive
+            else {
+                stopRemoteAudio(matching: audioSender)
+                return
+            }
+
+            activePlan.audio = true
+            NearaLog.video.info("Dynamic audio capture enabled")
+        } catch {
+            NearaLog.video.error(
+                "Failed to enable audio capture: \(String(describing: error), privacy: .public)")
+            stopRemoteAudio(matching: audioSender)
+        }
+    }
+
+    func performStopAudio() {
+        activePlan.audio = false
+        stopAudioImmediately()
+    }
+
+    func stopRemoteAudio(matching sender: SessionAudioSender) {
+        sender.close()
+
+        guard activeAudioSender === sender else { return }
+
+        activeAudioSender = nil
+        activePlan.audio = false
+
+        if let output = audioCaptureOutput {
+            audioCaptureOutput = nil
+            output.shutdown()
+
+            if let stream = captureStream { try? stream.removeStreamOutput(output, type: .audio) }
+        }
+    }
+}
+
+extension HostSession {
+    static func capturePixelFormat(for codec: VideoCodec) -> OSType {
+        switch codec {
+        case .hevc42210, .hevc10Bit:
+            return kCVPixelFormatType_32BGRA
+        case .hevc, .h264:
+            return kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        }
+    }
+
+    /// Apple Silicon's hardware HEVC 4:2:2 10-bit pipeline corrupts the
+    /// rightmost partial CTU column when width is not a multiple of 16.
+    static func captureDimensions(for mode: DisplayMode, codec: VideoCodec) -> (
+        width: Int, height: Int
+    ) {
+        let rawWidth = Int(mode.pixelWidth)
+        let rawHeight = Int(mode.pixelHeight)
+        guard codec == .hevc42210 else { return (rawWidth, rawHeight) }
+        return (max(16, rawWidth & ~15), max(16, rawHeight & ~15))
+    }
+
+    func performStartCapture(
+        mode: DisplayMode, frameRate: FrameRatePreference, includeAudio: Bool,
+        bitratePreference: BitratePreference, hostCeiling: Int,
+        codecCandidates: [VideoCodec] = VideoCodec.preferredOrder
+    ) async throws {
+        guard !isEnded, scope.isActive, let display = displayBundle?.display else {
+            throw HostSessionError.invalidState
+        }
+
+        let abrController = BitratePolicy.controller(for: bitratePreference, ceiling: hostCeiling)
+        let fixedBitRate = BitratePolicy.fixedRate(for: bitratePreference, ceiling: hostCeiling)
+
+        let sender = SessionVideoSender(
+            scope: scope, grant: grant, bitrateController: abrController,
+            fixedBitRate: fixedBitRate, sendSessionData: sendSessionData
+        ) { [weak self] reason in
+            Task { @MainActor [weak self] in
+                guard let self, !self.isEnded, self.scope.isActive else { return }
+
+                NearaLog.video.error("Video stream failed: \(reason, privacy: .public)")
+
+                self.onFatalError(reason)
+            }
+        }
+
+        var audioSender: SessionAudioSender?
+
+        if includeAudio {
+            let createdAudioSender = SessionAudioSender(
+                scope: scope, grant: grant, sendSessionData: sendSessionData
+            ) { [weak self] reason in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+
+                    NearaLog.video.error("Audio stream failed: \(reason, privacy: .public)")
+
+                    self.performStopAudio()
+                }
+            }
+
+            audioSender = createdAudioSender
+        }
+
+        let operationID = UUID()
+        captureOperationID = operationID
+        activeVideoSender = sender
+        activeAudioSender = audioSender
+
+        let displayID = display.displayID
+
+        let task = Task<Error?, Never> { @MainActor in
+            var startedStream: SCStream?
+            var newOutput: DisplayCaptureOutput?
+            var newAudioOutput: AudioCaptureOutput?
+            var newTimebase: CaptureTimebase?
+
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(
+                    false, onScreenWindowsOnly: false)
+
+                try Task.checkCancellation()
+
+                guard captureOperationID == operationID, !isEnded else { throw CancellationError() }
+
+                guard
+                    let targetDisplay = content.displays.first(where: { $0.displayID == displayID })
+                else { throw LocalCaptureError.displayNotFound }
+
+                let filter = SCContentFilter(display: targetDisplay, excludingWindows: [])
+
+                let preferredCodec = codecCandidates.first ?? .hevc
+                let captureSize = Self.captureDimensions(for: mode, codec: preferredCodec)
+
+                let configuration = SCStreamConfiguration()
+
+                configuration.width = captureSize.width
+                configuration.height = captureSize.height
+                configuration.pixelFormat = Self.capturePixelFormat(for: preferredCodec)
+
+                configuration.minimumFrameInterval = CMTime(
+                    value: 1, timescale: CMTimeScale(frameRate.rawValue))
+
+                configuration.queueDepth = frameRate == .fps120 ? 4 : 3
+                configuration.showsCursor = true
+
+                if audioSender != nil {
+                    configuration.capturesAudio = true
+                    configuration.sampleRate = 48000
+                    configuration.channelCount = 2
+                    configuration.excludesCurrentProcessAudio = true
+                } else {
+                    configuration.capturesAudio = false
+                }
+
+                let timebase: CaptureTimebase
+                let createdNewTimebase: Bool
+                if let existing = activeCaptureTimebase {
+                    timebase = existing
+                    createdNewTimebase = false
+                } else {
+                    timebase = CaptureTimebase()
+                    createdNewTimebase = true
+                }
+
+                try scope.checkActive()
+
+                if createdNewTimebase {
+                    newTimebase = timebase
+                    activeCaptureTimebase = timebase
+                    latencyProbeReplySequence = 0
+                }
+
+                let codecsToTry =
+                    codecCandidates.isEmpty ? VideoCodec.preferredOrder : codecCandidates
+                var createdOutput: DisplayCaptureOutput?
+                var lastEncoderError: Error?
+
+                for candidateCodec in codecsToTry {
+                    let size = Self.captureDimensions(for: mode, codec: candidateCodec)
+                    do {
+                        createdOutput = try DisplayCaptureOutput(
+                            scope: scope, width: size.width, height: size.height,
+                            frameRate: frameRate.keyframeInterval, codec: candidateCodec,
+                            timebase: timebase,
+                            shouldEncodeFrame: { sender.shouldEncodeFrame() },
+                            nextEncodeRequest: { sender.nextEncodeRequest() },
+                            onEncodedMessage: { message, token in
+                                sender.send(message, longTermReferenceToken: token)
+                            })
+                        break
+                    } catch {
+                        lastEncoderError = error
+                        NearaLog.video.warning(
+                            "Encoder init failed for \(candidateCodec.displayName, privacy: .public): \(String(describing: error), privacy: .public) - stepping down"
+                        )
+                    }
+                }
+
+                guard let output = createdOutput else {
+                    throw lastEncoderError ?? VideoEncoderError.invalidConfiguration
+                }
+
+                sender.setSupportsLongTermReferences(output.supportsLongTermReferences)
+
+                sender.setBitrateHandler { [weak output] bitRate in
+                    output?.setTargetBitRate(bitRate)
+                }
+
+                newOutput = output
+
+                let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
+
+                try stream.addStreamOutput(
+                    output, type: .screen,
+                    sampleHandlerQueue: DispatchQueue(
+                        label: "dev.neara.capture", qos: .userInteractive))
+
+                if let audioSender {
+                    do {
+                        try scope.checkActive()
+
+                        let createdAudioOutput = AudioCaptureOutput(
+                            scope: scope, timebase: timebase,
+                            onEncodedMessage: { message in audioSender.send(message) },
+                            onFailure: { [weak hostSession = self] reason in
+                                Task { @MainActor [weak hostSession] in
+                                    guard let hostSession else { return }
+
+                                    NearaLog.video.error(
+                                        "Audio capture failed: \(reason, privacy: .public)")
+
+                                    hostSession.stopRemoteAudio(matching: audioSender)
+                                }
+                            })
+
+                        try stream.addStreamOutput(
+                            createdAudioOutput, type: .audio,
+                            sampleHandlerQueue: DispatchQueue(
+                                label: "dev.neara.audio", qos: .userInitiated))
+
+                        newAudioOutput = createdAudioOutput
+                    } catch {
+                        NearaLog.video.error(
+                            "Failed to attach audio output: \(String(describing: error), privacy: .public)"
+                        )
+
+                        audioSender.close()
+
+                        if activeAudioSender === audioSender { activeAudioSender = nil }
+
+                        newAudioOutput?.shutdown()
+                        newAudioOutput = nil
+                    }
+                }
+
+                startedStream = stream
+
+                try await stream.startCapture()
+
+                try Task.checkCancellation()
+                try scope.checkActive()
+
+                guard captureOperationID == operationID, !isEnded else { throw CancellationError() }
+
+                captureOutput = output
+                currentCodec = output.codec
+                audioCaptureOutput = newAudioOutput
+                captureStream = stream
+                activePlan.audio = (newAudioOutput != nil)
+
+                captureTask = nil
+
+                NearaLog.video.info(
+                    "Capture started (codec=\(output.codec.displayName, privacy: .public))")
+                return nil
+
+            } catch {
+                if let startedStream { try? await startedStream.stopCapture() }
+
+                sender.close()
+                audioSender?.close()
+
+                if activeVideoSender === sender { activeVideoSender = nil }
+
+                if let audioSender, activeAudioSender === audioSender { activeAudioSender = nil }
+
+                if let newTimebase, activeCaptureTimebase === newTimebase {
+                    activeCaptureTimebase = nil
+                }
+
+                newOutput?.shutdown()
+                newAudioOutput?.shutdown()
+
+                if captureOperationID == operationID {
+                    captureOperationID = nil
+                    captureTask = nil
+                }
+
+                NearaLog.video.error(
+                    "Capture startup ended: \(String(describing: error), privacy: .public)")
+                return error
+            }
+        }
+
+        captureTask = task
+
+        if let error = await task.value { throw error }
+    }
+
+    func stopScreenCaptureAndWait(preserveTimebase: Bool = false) async {
+        activeVideoSender?.close()
+        activeVideoSender = nil
+
+        activeAudioSender?.close()
+        activeAudioSender = nil
+
+        if !preserveTimebase { activeCaptureTimebase = nil }
+
+        let startup = captureTask
+
+        startup?.cancel()
+
+        if let startup { _ = await startup.value }
+
+        let stream = captureStream
+        let output = captureOutput
+        let audioOutput = audioCaptureOutput
+
+        captureStream = nil
+        captureOutput = nil
+        audioCaptureOutput = nil
+        captureTask = nil
+
+        if let stream {
+            do { try await stream.stopCapture() } catch {
+                NearaLog.video.error(
+                    "Capture stop failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+
+        output?.shutdown()
+        audioOutput?.shutdown()
+
+        captureOperationID = nil
+
+        if stream != nil || output != nil { NearaLog.video.info("Capture stopped") }
+    }
+}

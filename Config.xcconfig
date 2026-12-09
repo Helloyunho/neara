@@ -1,0 +1,14 @@
+//
+//  Config.xcconfig
+//  neara
+//
+//  Created by Helloyunho on 12/5/26.
+//
+
+// Configuration settings file format documentation can be found at:
+// https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
+CURRENT_PROJECT_VERSION = 25
+
+// Copy Local.xcconfig.example to Local.xcconfig to set your own DEVELOPMENT_TEAM
+// (and optionally override BUNDLE_ID_PREFIX) without modifying tracked project files.
+#include? "Local.xcconfig"
