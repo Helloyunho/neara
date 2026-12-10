@@ -10,26 +10,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct KeyboardStateMergerTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ name: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(name)
-            }
-
-            print("[KeyboardMerge] PASS:", name)
-        }
-
         var merger = KeyboardStateMerger()
 
         try check(

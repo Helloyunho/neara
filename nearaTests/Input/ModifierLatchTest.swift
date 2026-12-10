@@ -8,26 +8,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct ModifierLatchTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[ModifierLatch] PASS:", description)
-        }
-
         let t0 = ContinuousClock.now
 
         // MARK: - tapGivesOneShot

@@ -10,26 +10,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct KeyboardReportBuilderTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[Keyboard] PASS:", description)
-        }
-
         typealias Builder = KeyboardReportBuilder
 
         try check(

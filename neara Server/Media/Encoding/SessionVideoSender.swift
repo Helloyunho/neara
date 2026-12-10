@@ -282,6 +282,9 @@ final class SessionVideoSender {
         }
     }
 
+    /// Open and still wanted by the session. Callers hold the lock.
+    private var isLiveLocked: Bool { state != .closed && scope.isActive }
+
     private func failLocked(_ reason: String) {
         guard state != .closed else { return }
 
@@ -321,7 +324,7 @@ final class SessionVideoSender {
     private func bitrateTick() -> Bool {
         lock.lock()
 
-        guard state != .closed, scope.isActive, bitrateController != nil else {
+        guard isLiveLocked, bitrateController != nil else {
             lock.unlock()
             return false
         }
@@ -372,7 +375,7 @@ final class SessionVideoSender {
 
     private func logStatsSummary(elapsed: Duration) -> Bool {
         lock.lock()
-        let isClosed = state == .closed || !scope.isActive
+        let isClosed = !isLiveLocked
         let frames = windowSentFrames
         let bytes = windowSentBytes
         let dropped = congestionDrops
@@ -440,7 +443,7 @@ final class SessionVideoSender {
     func setBitrateHandler(_ handler: @escaping (Int) -> Void) {
         lock.lock()
         bitrateHandler = handler
-        let shouldApply = state != .closed && scope.isActive
+        let shouldApply = isLiveLocked
         let target = bitrateController?.targetBitRate ?? initialBitRate
         lock.unlock()
 
@@ -450,7 +453,7 @@ final class SessionVideoSender {
     func updateBitratePolicy(controller: AdaptiveBitrateController?, fixedBitRate: Int?) {
         lock.lock()
 
-        guard state != .closed, scope.isActive else {
+        guard isLiveLocked else {
             lock.unlock()
             return
         }
@@ -472,76 +475,59 @@ final class SessionVideoSender {
     }
 
     func setSupportsLongTermReferences(_ supported: Bool) {
-        lock.lock()
-        defer { lock.unlock() }
-
-        supportsLongTermReferences = supported
+        lock.withLock { supportsLongTermReferences = supported }
     }
 
     /// Takes the iPad's report: delay feeds the bitrate controller, and
     /// decoded frames become references recovery may use.
     func receiveFeedback(_ feedback: VideoFeedback) {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.withLock {
+            guard isLiveLocked else { return }
 
-        guard state != .closed, scope.isActive else { return }
+            windowQueuingDelayMicros = min(
+                windowQueuingDelayMicros ?? .max, UInt64(feedback.queuingDelayMicros))
 
-        windowQueuingDelayMicros = min(
-            windowQueuingDelayMicros ?? .max, UInt64(feedback.queuingDelayMicros))
-
-        if feedback.hasDecodedChain {
-            acknowledgeDecodedLocked(
-                from: feedback.chainStartSequence, through: feedback.lastDecodedSequence)
+            if feedback.hasDecodedChain {
+                acknowledgeDecodedLocked(
+                    from: feedback.chainStartSequence, through: feedback.lastDecodedSequence)
+            }
         }
     }
 
     func send(_ message: StreamMessage, longTermReferenceToken: Int? = nil) {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.withLock {
+            guard isLiveLocked else { return }
 
-        guard state != .closed, scope.isActive else { return }
+            switch message.type {
+            case .videoConfiguration:
+                let changed = cachedConfiguration?.payload != message.payload
 
-        switch message.type {
-        case .videoConfiguration:
-            let changed = cachedConfiguration?.payload != message.payload
+                cachedConfiguration = message
 
-            cachedConfiguration = message
+                if changed && state == .streaming {
+                    state = .recovering
+                    recoveryKind = .keyframe
+                }
 
-            if changed && state == .streaming {
-                state = .recovering
-                recoveryKind = .keyframe
+            case .videoFrame: handleFrameLocked(message, token: longTermReferenceToken)
+
+            default: failLocked("Invalid video message type")
             }
-
-        case .videoFrame: handleFrameLocked(message, token: longTermReferenceToken)
-
-        default: failLocked("Invalid video message type")
         }
     }
 
     func close() {
-        lock.lock()
-        defer { lock.unlock() }
-
-        tearDownLocked()
+        lock.withLock { tearDownLocked() }
     }
 
     func shouldEncodeFrame() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.withLock {
+            guard isLiveLocked else { return false }
 
-        guard scope.isActive else { return false }
+            // Streaming may keep a few frames in flight; a (re)start waits for a drained queue.
+            let limit = state == .streaming ? budget.limit : 1
 
-        switch state {
-        case .closed: return false
-
-        case .streaming:
-            if budget.outstandingCount < budget.limit { return true }
-
-            congestionDrops &+= 1
-            return false
-
-        case .awaitingKeyframe, .recovering:
-            if budget.outstandingCount == 0 { return true }
+            if budget.outstandingCount < limit { return true }
 
             congestionDrops &+= 1
             return false
@@ -551,40 +537,38 @@ final class SessionVideoSender {
     /// What the encoder should do with the next frame: hand over new
     /// acknowledgements, and start recovery once the old chain drained.
     func nextEncodeRequest() -> VideoEncodeRequest {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.withLock {
+            var request = VideoEncodeRequest()
+            request.acknowledgedTokens = pendingAcknowledgedTokens
+            pendingAcknowledgedTokens.removeAll()
 
-        var request = VideoEncodeRequest()
-        request.acknowledgedTokens = pendingAcknowledgedTokens
-        pendingAcknowledgedTokens.removeAll()
+            guard scope.isActive, budget.outstandingCount == 0 else { return request }
 
-        guard scope.isActive, budget.outstandingCount == 0 else { return request }
+            switch state {
+            case .awaitingKeyframe: request.forceKeyframe = true
 
-        switch state {
-        case .awaitingKeyframe: request.forceKeyframe = true
+            case .recovering:
+                if recoveryKind == .longTermRefresh {
+                    request.forceLongTermRefresh = true
+                } else {
+                    request.forceKeyframe = true
+                }
 
-        case .recovering:
-            if recoveryKind == .longTermRefresh {
-                request.forceLongTermRefresh = true
-            } else {
-                request.forceKeyframe = true
+            case .streaming, .closed: break
             }
 
-        case .streaming, .closed: break
+            return request
         }
-
-        return request
     }
 
     func requestRecovery() {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.withLock {
+            guard state == .streaming, scope.isActive else { return }
 
-        guard state == .streaming, scope.isActive else { return }
+            beginRecoveryLocked()
+            congestionDrops &+= 1
 
-        beginRecoveryLocked()
-        congestionDrops &+= 1
-
-        NearaLog.video.info("Client requested recovery")
+            NearaLog.video.info("Client requested recovery")
+        }
     }
 }

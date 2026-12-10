@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[AudioProtocol] PASS:", description)
-        }
-
         // MARK: - AudioConfiguration round-trip
 
         let stereo48k = AudioConfiguration(
@@ -220,7 +209,7 @@ import Testing
         try check(
             configPolicy.senderRole == .host
                 && configPolicy.requiredCapability == .audioStreaming
-                && !configPolicy.allowsEmptyPayload && configPolicy.maximumPayloadSize == 256,
+                && configPolicy.minimumPayloadSize > 0 && configPolicy.maximumPayloadSize == 256,
             ".audioConfiguration policy matches spec"
         )
 
@@ -236,7 +225,7 @@ import Testing
 
         try check(
             framePolicy.senderRole == .host && framePolicy.requiredCapability == .audioStreaming
-                && !framePolicy.allowsEmptyPayload && framePolicy.maximumPayloadSize == 8192,
+                && framePolicy.minimumPayloadSize > 0 && framePolicy.maximumPayloadSize == 8192,
             ".audioFrame policy matches spec"
         )
 

@@ -14,17 +14,6 @@ import Testing
         case failed(String)
     }
 
-    private static func check(
-        _ condition: Bool,
-        _ name: String
-    ) throws {
-        guard condition else {
-            throw TestError.failed(name)
-        }
-
-        print("[KeyboardGate] PASS:", name)
-    }
-
     private static func expectRejected(
         _ name: String,
         operation: () throws -> Void

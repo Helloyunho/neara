@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[DisplayMode] PASS:", description)
-        }
-
         // MARK: - Scale calculations
 
         let retina = try DisplayModeCalculator.mode(

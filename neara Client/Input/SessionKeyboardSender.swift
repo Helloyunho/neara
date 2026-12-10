@@ -216,15 +216,6 @@ import Foundation
         publishSnapshot()
     }
 
-    func deactivateVirtualKeyboard(_ owner: UUID) {
-        guard virtualKeyboardOwner == owner else { return }
-
-        virtualKeyboardOwner = nil
-
-        merger.releaseVirtual()
-        publishSnapshot()
-    }
-
     func invalidateVirtualKeyboard() {
         virtualKeyboardOwner = nil
 
@@ -237,11 +228,6 @@ import Foundation
 
         merger.setVirtualSnapshot(snapshot)
 
-        publishSnapshot()
-    }
-
-    func releasePhysicalKeys() {
-        merger.releasePhysical()
         publishSnapshot()
     }
 

@@ -38,8 +38,6 @@ struct OnScreenKeyboardTracker<TouchID: Hashable> {
         .init(keys: pressedKeys, modifiers: pressedModifiers, fnPressed: pressedFn)
     }
 
-    var activeTouchCount: Int { owners.count }
-
     // MARK: - Methods
 
     @discardableResult mutating func begin(_ touch: TouchID, action: OnScreenKeyAction) -> Bool {

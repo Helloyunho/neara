@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[HelloCompatibility] PASS:", description)
-        }
-
         // MARK: - StreamFramer version classification
 
         let validBytes = StreamMessage(
@@ -164,9 +153,9 @@ import Testing
         )
 
         try check(
-            decodedModern.buildInfo?.supports("video") == true
-                && decodedModern.buildInfo?.supports("audio") == false
-                && decodedModern.buildInfo?.supports("keyboard") == false,
+            decodedModern.buildInfo?.features.contains("video") == true
+                && decodedModern.buildInfo?.features.contains("audio") == false
+                && decodedModern.buildInfo?.features.contains("keyboard") == false,
             "Feature queries reflect advertised features"
         )
 

@@ -18,7 +18,6 @@ struct HostPeerRouter: Equatable, Sendable {
 
     // MARK: - Properties
 
-    var connectionIDs: Set<UUID> { Set(fingerprintByConnection.keys) }
     var isEmpty: Bool { fingerprintByConnection.isEmpty }
     var count: Int { fingerprintByConnection.count }
 

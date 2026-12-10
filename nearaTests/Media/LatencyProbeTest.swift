@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[LatencyProbe] PASS:", description)
-        }
-
         // MARK: - LatencyProbe round-trip
 
         let probe = LatencyProbe(
@@ -137,7 +126,7 @@ import Testing
         try check(
             probePolicy.senderRole == .client
                 && probePolicy.requiredCapability == .videoStreaming
-                && !probePolicy.allowsEmptyPayload && probePolicy.minimumPayloadSize == 8
+                && probePolicy.minimumPayloadSize > 0 && probePolicy.minimumPayloadSize == 8
                 && probePolicy.maximumPayloadSize == 8,
             ".latencyProbe policy matches spec"
         )
@@ -154,7 +143,7 @@ import Testing
 
         try check(
             replyPolicy.senderRole == .host && replyPolicy.requiredCapability == .videoStreaming
-                && !replyPolicy.allowsEmptyPayload && replyPolicy.minimumPayloadSize == 16
+                && replyPolicy.minimumPayloadSize > 0 && replyPolicy.minimumPayloadSize == 16
                 && replyPolicy.maximumPayloadSize == 16,
             ".latencyProbeReply policy matches spec"
         )

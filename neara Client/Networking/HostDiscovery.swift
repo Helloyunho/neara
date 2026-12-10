@@ -21,8 +21,6 @@ struct DiscoveredHost: Identifiable, Equatable, Sendable {
     var fingerprintPrefixHex: String { txt.fingerprintPrefixHex }
 
     var doorbellPort: UInt16? { txt.doorbellPort }
-
-    var isWired: Bool { wiredInterface != nil }
 }
 
 @MainActor @Observable final class HostDiscovery {
@@ -64,21 +62,6 @@ struct DiscoveredHost: Identifiable, Equatable, Sendable {
 
         discoveredHosts = hosts
         onHostsChanged?()
-    }
-
-    // MARK: - Types
-
-    struct UnpairedHost: Identifiable, Equatable, Sendable {
-        let host: DiscoveredHost
-        let doorbellPort: UInt16?
-
-        var id: String { host.id }
-
-        var name: String { host.name }
-
-        var endpoint: NWEndpoint { host.endpoint }
-
-        var fingerprintPrefixHex: String { host.fingerprintPrefixHex }
     }
 
     // MARK: - Properties
@@ -185,17 +168,5 @@ struct DiscoveredHost: Identifiable, Equatable, Sendable {
 
     func matchingHost(forFingerprint fingerprint: Data) -> DiscoveredHost? {
         discoveredHosts.first { host in host.txt.matches(fingerprint: fingerprint) }
-    }
-
-    func unpairedHosts(excluding directory: TrustedDeviceDirectory) -> [UnpairedHost] {
-        discoveredHosts.compactMap { host in
-            let isTrusted = directory.devices.contains { device in
-                host.txt.matches(fingerprint: device.fingerprint)
-            }
-
-            guard !isTrusted else { return nil }
-
-            return UnpairedHost(host: host, doorbellPort: host.doorbellPort)
-        }
     }
 }

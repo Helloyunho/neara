@@ -53,9 +53,6 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
 
     // MARK: - Properties
 
-    static let defaultDisplayMode = DisplayMode(
-        pixelWidth: 1920, pixelHeight: 1080, hiDPI: false, scale: .standard1x)
-
     let instanceID = UUID()
     let invitationManager: PairingInvitationManager
     let pairingServer: PairingServer
@@ -114,9 +111,6 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
             return $0.connectedSequence < $1.connectedSequence
         }
     }
-
-    /// Compatibility shim: returns the most recent active peer's session.
-    var activeSession: HostSession? { mostRecentActiveSessionPeer?.session }
 
     /// Compatibility shim: returns the most recent peer's connection ID.
     var activeAuthenticatedConnectionID: UUID? {

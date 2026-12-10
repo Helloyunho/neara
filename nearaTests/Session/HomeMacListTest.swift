@@ -8,26 +8,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct HomeMacListTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[HomeMacList] PASS:", description)
-        }
-
         let localFingerprint = Data(repeating: 0x11, count: 32)
 
         func makeFingerprint(_ leadByte: UInt8) -> Data {

@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[TrustedDeviceDirectory] PASS:", description)
-        }
-
         let localFingerprint = Data(repeating: 0x11, count: 32)
 
         func makeFingerprint(_ index: UInt8) -> Data {
@@ -174,24 +163,6 @@ import Testing
             "updateSavedGrant updates valid capability set"
         )
 
-        var customPreferences = DevicePreferences.default
-        customPreferences.displayScale = .moreSpace
-        customPreferences.frameRate = .fps120
-        customPreferences.bitrate = .fixed(megabitsPerSecond: 35)
-        customPreferences.audioEnabled = false
-        customPreferences.showTouchCursor = true
-
-        orderedDir.updatePreferences(
-            customPreferences,
-            fingerprint: earliest.fingerprint
-        )
-        try check(
-            orderedDir.device(
-                fingerprint: earliest.fingerprint
-            )?.preferences == customPreferences,
-            "updatePreferences updates stored device preferences"
-        )
-
         // MARK: - capAt32
 
         var fullDirectory = TrustedDeviceDirectory()
@@ -240,6 +211,13 @@ import Testing
         }
 
         // MARK: - codableRoundTrip
+
+        var customPreferences = DevicePreferences.default
+        customPreferences.displayScale = .moreSpace
+        customPreferences.frameRate = .fps120
+        customPreferences.bitrate = .fixed(megabitsPerSecond: 35)
+        customPreferences.audioEnabled = false
+        customPreferences.showTouchCursor = true
 
         let roundTripDevice = makeDevice(
             index: 7,

@@ -173,17 +173,6 @@ import Testing
     }
 
     @Test func testUpdateActiveCapabilities() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[SessionAuthorizer] PASS:", description)
-        }
-
         var authorizer = SessionAuthorizer()
         let connectionID = UUID()
         let pairingRequestID = UUID()

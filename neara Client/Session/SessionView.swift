@@ -35,7 +35,11 @@ struct SessionView: View {
 
     private var isSceneActive: Bool { scenePhase == .active }
 
-    private var hasKeyboardCapability: Bool { controller.sessionKeyboardSender?.isActive == true }
+    private var keyboardSender: SessionKeyboardSender? {
+        controller.sessionKeyboardSender.flatMap { $0.isActive ? $0 : nil }
+    }
+
+    private var hasKeyboardCapability: Bool { keyboardSender != nil }
 
     /// A half-open hinge with the hinge line running across the screen: the top
     /// half shows the Mac and the bottom half becomes a keyboard, like a laptop.
@@ -96,8 +100,6 @@ struct SessionView: View {
                 }.accessibilityElement(children: .ignore).accessibilityLabel("Mac screen")
             } else {
                 VStack(spacing: 14) {
-//                    NearlingView(mood: .waiting, size: 96)
-
                     ProgressView().controlSize(.regular).tint(.white)
 
                     Text("Preparing your workspace...").font(.callout).fontDesign(.rounded)
@@ -114,43 +116,18 @@ struct SessionView: View {
         }.overlay(alignment: .bottom) {
             VStack(spacing: 0) {
                 if showTrackpadOverlay, !isLaptopPosture {
-                    TrackpadSurface(
-                        cursor: trackpadCursor,
-                        sender: isSceneActive ? controller.sessionTouchSender : nil,
-                        screenSize: screenPointSize
-                    ).frame(maxWidth: 420).frame(height: 210).padding(.horizontal, 8)
+                    trackpad.frame(maxWidth: 420).frame(height: 210).padding(.horizontal, 8)
                         .padding(.bottom, 8).transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
-                if showOnScreenKeyboard, !isLaptopPosture, isSceneActive,
-                    let sender = controller.sessionKeyboardSender,
-                    sender.isActive
-                {
-                    let owner = onScreenKeyboardGeneration
-
-                    OverlayKeyboardContainer(sender: sender, owner: owner).frame(
-                        maxWidth: .infinity
-                    )
-                    .id(RemotePreviewIdentity(context: sender.context, generation: owner)).padding(
-                        8
-                    )
-                    .glassEffect(
-                        .regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    )
-                    .padding(.horizontal, 8).padding(.bottom, 8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                if !isLaptopPosture, let keyboard = onScreenKeyboard {
+                    keyboard.padding(.bottom, 8).transition(
+                        .move(edge: .bottom).combined(with: .opacity))
                 }
 
                 if modifierBarMode == .overlay && showOverlayModifierBar && !isLaptopPosture {
-                    ModifierRow(
-                        sender: isSceneActive ? controller.sessionKeyboardSender : nil,
-                        touchSender: isSceneActive ? controller.sessionTouchSender : nil,
-                        enabled: isSceneActive && hasKeyboardCapability,
-                        isKeyboardShown: showOnScreenKeyboard, isOverlay: true,
-                        resetToken: modifierRowResetToken,
-                        onToggleKeyboard: toggleOnScreenKeyboard
-                    )
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    modifierRow(isOverlay: true).transition(
+                        .move(edge: .bottom).combined(with: .opacity))
                 }
             }
         }.overlay {
@@ -230,17 +207,13 @@ struct SessionView: View {
     }
 
     private func toggleRemoteDock() {
-        guard let sender = controller.sessionKeyboardSender, sender.isActive, isSceneActive else {
-            return
-        }
+        guard let sender = keyboardSender, isSceneActive else { return }
         // macOS Toggle Dock shortcut: Option + Command + D
         sender.tapShortcut(modifiers: 0x04 | 0x08, keys: [0x07])
     }
 
     private func openRemoteLaunchpad() {
-        guard let sender = controller.sessionKeyboardSender, sender.isActive, isSceneActive else {
-            return
-        }
+        guard let sender = keyboardSender, isSceneActive else { return }
         // F4 (Fn up) -> Consumer 0x02A0 (AC Desktop Show All Applications / Launchpad)
         sender.tapShortcut(keys: [0x3D])
     }
@@ -254,33 +227,37 @@ struct SessionView: View {
         let bottom = TouchInput.maxCoordinate
         let glideSteps = 6
 
+        @MainActor func move(to y: UInt16) {
+            sender.sendMouse(MouseInput(flags: [], x: center, y: y, scrollX: 0, scrollY: 0))
+        }
+
         cursorMoveTask?.cancel()
-        sender.sendMouse(MouseInput(flags: [], x: center, y: center, scrollX: 0, scrollY: 0))
+        move(to: center)
 
         cursorMoveTask = Task { @MainActor in
-            for step in 1...glideSteps {
-                do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
-                guard sender.isActive, isSceneActive else { return }
-                let y = center + UInt16(Int(bottom - center) * step / glideSteps)
-                sender.sendMouse(MouseInput(flags: [], x: center, y: y, scrollX: 0, scrollY: 0))
+            /// Waits, then moves, and false once the session no longer wants it.
+            @MainActor func step(after delay: Duration, to y: UInt16) async -> Bool {
+                do { try await Task.sleep(for: delay) } catch { return false }
+                guard sender.isActive, isSceneActive else { return false }
+
+                move(to: y)
+                return true
+            }
+
+            for i in 1...glideSteps {
+                let y = center + UInt16(Int(bottom - center) * i / glideSteps)
+                guard await step(after: .milliseconds(15), to: y) else { return }
             }
 
             // macOS requires ~350 ms of sustained downward push against the bottom bezel
             // to migrate/reveal the Dock on a secondary display.
             for _ in 0..<10 {
-                do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
-                guard sender.isActive, isSceneActive else { return }
-                sender.sendMouse(
-                    MouseInput(flags: [], x: center, y: bottom - 80, scrollX: 0, scrollY: 0))
-                do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
-                guard sender.isActive, isSceneActive else { return }
-                sender.sendMouse(
-                    MouseInput(flags: [], x: center, y: bottom, scrollX: 0, scrollY: 0))
+                guard await step(after: .milliseconds(20), to: bottom - 80),
+                    await step(after: .milliseconds(20), to: bottom)
+                else { return }
             }
 
-            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
-            guard sender.isActive, isSceneActive else { return }
-            sender.sendMouse(MouseInput(flags: [], x: center, y: center, scrollX: 0, scrollY: 0))
+            _ = await step(after: .milliseconds(250), to: center)
         }
     }
 
@@ -291,50 +268,58 @@ struct SessionView: View {
     }
 
     private func toggleOnScreenKeyboard() {
-        guard let sender = controller.sessionKeyboardSender, sender.isActive, isSceneActive else {
-            return
-        }
+        guard let sender = keyboardSender, isSceneActive else { return }
 
-        if showOnScreenKeyboard {
-            sender.invalidateVirtualKeyboard()
-            showOnScreenKeyboard = false
-            onScreenKeyboardGeneration = UUID()
-        } else {
-            onScreenKeyboardGeneration = UUID()
-            sender.activateVirtualKeyboard(onScreenKeyboardGeneration)
-            showOnScreenKeyboard = true
-        }
+        let wasShown = showOnScreenKeyboard
+
+        if wasShown { sender.invalidateVirtualKeyboard() }
+
+        onScreenKeyboardGeneration = UUID()
+
+        if !wasShown { sender.activateVirtualKeyboard(onScreenKeyboardGeneration) }
+
+        showOnScreenKeyboard = !wasShown
     }
 
     private var laptopKeyboardDeck: some View {
         VStack(spacing: 8) {
-            ModifierRow(
-                sender: isSceneActive ? controller.sessionKeyboardSender : nil,
-                touchSender: isSceneActive ? controller.sessionTouchSender : nil,
-                enabled: isSceneActive && hasKeyboardCapability,
-                isKeyboardShown: showOnScreenKeyboard, isOverlay: false,
-                resetToken: modifierRowResetToken, onToggleKeyboard: toggleOnScreenKeyboard)
+            modifierRow(isOverlay: false)
 
-            if showOnScreenKeyboard, isSceneActive, let sender = controller.sessionKeyboardSender,
-                sender.isActive
-            {
-                let owner = onScreenKeyboardGeneration
-
-                OverlayKeyboardContainer(sender: sender, owner: owner).frame(maxWidth: .infinity)
-                    .id(RemotePreviewIdentity(context: sender.context, generation: owner))
-                    .padding(8).glassEffect(
-                        .regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    ).padding(.horizontal, 8).layoutPriority(1)
-            }
+            if let keyboard = onScreenKeyboard { keyboard.layoutPriority(1) }
 
             // Only fills what the keyboard leaves free, so the keys keep their size.
-            TrackpadSurface(
-                cursor: trackpadCursor, sender: isSceneActive ? controller.sessionTouchSender : nil,
-                screenSize: screenPointSize
-            ).frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity).padding(.horizontal, 16)
-                .padding(.bottom, 16)
+            trackpad.frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .padding(.horizontal, 16).padding(.bottom, 16)
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Color(white: 0.08).ignoresSafeArea(edges: .bottom))
+    }
+
+    private func modifierRow(isOverlay: Bool) -> some View {
+        ModifierRow(
+            sender: isSceneActive ? controller.sessionKeyboardSender : nil,
+            touchSender: isSceneActive ? controller.sessionTouchSender : nil,
+            enabled: isSceneActive && hasKeyboardCapability, isKeyboardShown: showOnScreenKeyboard,
+            isOverlay: isOverlay, resetToken: modifierRowResetToken,
+            onToggleKeyboard: toggleOnScreenKeyboard)
+    }
+
+    private var trackpad: some View {
+        TrackpadSurface(
+            cursor: trackpadCursor, sender: isSceneActive ? controller.sessionTouchSender : nil,
+            screenSize: screenPointSize)
+    }
+
+    /// The glass-backed on-screen keyboard, once it is open and the session can type.
+    private var onScreenKeyboard: AnyView? {
+        guard showOnScreenKeyboard, isSceneActive, let sender = keyboardSender else { return nil }
+
+        let owner = onScreenKeyboardGeneration
+
+        return AnyView(
+            OverlayKeyboardContainer(sender: sender, owner: owner).frame(maxWidth: .infinity)
+                .id(RemotePreviewIdentity(context: sender.context, generation: owner)).padding(8)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .padding(.horizontal, 8))
     }
 
     /// Opens the on-screen keyboard while the device is folded like a laptop and
@@ -440,17 +425,23 @@ struct SessionView: View {
         }
     }
 
-    private func disconnectSession() {
+    /// Drops everything the session had on screen or in flight.
+    private func resetTransientInput() {
         cursorMoveTask?.cancel()
         cursorMoveTask = nil
-        controller.releaseRemoteTouches()
-        controller.releaseRemoteKeys()
-        controller.releaseRemoteGamepads()
         showOnScreenKeyboard = false
         showOverlayModifierBar = false
+        showTrackpadOverlay = false
         activeTouchLocations = []
         pencilToolMode = nil
         modifierRowResetToken = UUID()
+    }
+
+    private func disconnectSession() {
+        resetTransientInput()
+        controller.releaseRemoteTouches()
+        controller.releaseRemoteKeys()
+        controller.releaseRemoteGamepads()
         controller.endAuthorizedSession()
         controller.stopTrustedConnection()
     }
@@ -516,12 +507,7 @@ struct SessionView: View {
             if isLaptopPosture {
                 laptopKeyboardDeck.frame(height: containerSize.height / 2)
             } else if modifierBarMode == .fixed {
-                ModifierRow(
-                    sender: isSceneActive ? controller.sessionKeyboardSender : nil,
-                    touchSender: isSceneActive ? controller.sessionTouchSender : nil,
-                    enabled: isSceneActive && hasKeyboardCapability,
-                    isKeyboardShown: showOnScreenKeyboard, isOverlay: false,
-                    resetToken: modifierRowResetToken, onToggleKeyboard: toggleOnScreenKeyboard)
+                modifierRow(isOverlay: false)
             }
         }.ignoresSafeArea(edges: modifierBarMode == .overlay ? .all : [.top, .horizontal])
             .onGeometryChange(for: CGSize.self) { $0.size } action: { containerSize = $0 }
@@ -555,42 +541,23 @@ struct SessionView: View {
                 UIApplication.shared.isIdleTimerDisabled = (phase == .active)
 
                 if phase != .active {
-                    cursorMoveTask?.cancel()
-                    cursorMoveTask = nil
-                    showOnScreenKeyboard = false
-                    showOverlayModifierBar = false
-                    showTrackpadOverlay = false
-                    activeTouchLocations = []
-                    pencilToolMode = nil
-
+                    resetTransientInput()
                     onScreenKeyboardGeneration = UUID()
                     touchViewGeneration = UUID()
                     keyboardViewGeneration = UUID()
-                    modifierRowResetToken = UUID()
                 }
             }.onChange(of: controller.sessionKeyboardSender?.context) { _, _ in
-                cursorMoveTask?.cancel()
-                cursorMoveTask = nil
-                showOnScreenKeyboard = false
-                showOverlayModifierBar = false
-                pencilToolMode = nil
+                resetTransientInput()
                 onScreenKeyboardGeneration = UUID()
                 keyboardViewGeneration = UUID()
-                modifierRowResetToken = UUID()
             }.onChange(of: isLaptopPosture) { _, _ in syncLaptopKeyboard()
             }.onChange(of: hasKeyboardCapability) { _, _ in syncLaptopKeyboard()
             }.onChange(of: scenePhase) { _, _ in syncLaptopKeyboard()
             }.onChange(of: showTouchCursor) { _, enabled in
                 if !enabled { activeTouchLocations = [] }
             }.onDisappear {
-                cursorMoveTask?.cancel()
-                cursorMoveTask = nil
                 UIApplication.shared.isIdleTimerDisabled = false
-                showOnScreenKeyboard = false
-                showOverlayModifierBar = false
-                activeTouchLocations = []
-                pencilToolMode = nil
-                modifierRowResetToken = UUID()
+                resetTransientInput()
             }
     }
 }

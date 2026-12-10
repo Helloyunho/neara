@@ -51,6 +51,4 @@ struct NearaBuildInfo: Codable, Equatable, Sendable {
             appVersion: appVersion, build: build, protocolVersion: StreamMessage.protocolVersion,
             features: supportedFeatures)
     }
-
-    func supports(_ feature: String) -> Bool { features.contains(feature) }
 }

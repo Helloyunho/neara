@@ -150,8 +150,6 @@ import os
         if allContactsEnded { onAllContactsEnded?() }
     }
 
-    func sendStylus(_ input: StylusInput) { sendStylusBatch([input]) }
-
     func sendStylusBatch(_ inputs: [StylusInput]) {
         guard isActive, !inputs.isEmpty,
             let payloads = serializePayloads(

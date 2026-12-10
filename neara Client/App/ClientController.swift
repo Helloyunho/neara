@@ -133,10 +133,6 @@ import os
     var pendingAutoSessionFingerprint: Data?
     var pendingConnectMacName: String?
 
-    var unpairedDiscoveredHosts: [HostDiscovery.UnpairedHost] {
-        hostDiscovery.unpairedHosts(excluding: trustedDeviceDirectory)
-    }
-
     var latestTrustedDevice: TrustedDevice? {
         trustedDeviceDirectory.devices.max { $0.pairedAt < $1.pairedAt }
     }

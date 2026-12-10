@@ -8,26 +8,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct PendingApprovalTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[PendingApproval] PASS:", description)
-        }
-
         let deadline = ContinuousClock().now.advanced(by: .seconds(60))
         let requestID = UUID()
         let connectionA = UUID()
@@ -139,9 +124,8 @@ import Testing
 
         let userInfo = PermissionPromptContent.userInfo(for: approval)
         try check(
-            PermissionPromptContent.approvalID(from: userInfo) == approval.id
-                && PermissionPromptContent.connectionID(from: userInfo) == connectionA,
-            "notification userInfo carries approval id and connectionID"
+            PermissionPromptContent.connectionID(from: userInfo) == connectionA,
+            "notification userInfo carries the connectionID"
         )
 
         // MARK: - twoPendingResolveIndependently

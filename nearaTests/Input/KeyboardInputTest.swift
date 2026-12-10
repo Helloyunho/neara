@@ -10,26 +10,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct KeyboardInputTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[KeyboardInput] PASS:", description)
-        }
-
         typealias Input = KeyboardInput
 
         try check(
@@ -205,7 +190,6 @@ import Testing
         }
 
         let fnOnly = Input(modifiers: 0, keys: [], fnPressed: true)
-        try check(!fnOnly.isReleased, "Fn-only is not released")
         try check(fnOnly.serialize() == Data([0x01, 0, 0]), "Fn-only encodes flag bit 0")
 
         let chord = Input(modifiers: 0x02, keys: [0x50], fnPressed: true)  // Fn+Shift+Left

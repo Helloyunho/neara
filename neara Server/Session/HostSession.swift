@@ -109,6 +109,32 @@ enum HostSessionError: Error {
         return candidates
     }
 
+    private func pushBitratePolicy(_ preference: BitratePreference, ceiling: Int) {
+        activeVideoSender?.updateBitratePolicy(
+            controller: BitratePolicy.controller(for: preference, ceiling: ceiling),
+            fixedBitRate: BitratePolicy.fixedRate(for: preference, ceiling: ceiling))
+    }
+
+    private func record(
+        _ candidate: (mode: DisplayMode, frameRate: FrameRatePreference),
+        bitratePreference: BitratePreference, hostCeiling: Int
+    ) {
+        currentDisplayMode = candidate.mode
+        currentFrameRate = candidate.frameRate
+        currentBitratePreference = bitratePreference
+        currentMaximumBitRate = BitratePolicy.effectiveMaximumBitRate(
+            for: bitratePreference, ceiling: hostCeiling)
+    }
+
+    private func logFallback(
+        _ candidate: (mode: DisplayMode, frameRate: FrameRatePreference), error: Error,
+        action: String
+    ) {
+        NearaLog.session.warning(
+            "Display \(action, privacy: .public) failed \(candidate.mode.pixelWidth, privacy: .public)x\(candidate.mode.pixelHeight, privacy: .public)@\(candidate.frameRate.rawValue, privacy: .public): \(String(describing: error), privacy: .public) - trying fallback"
+        )
+    }
+
     private func performInitialStart(
         candidates: [(mode: DisplayMode, frameRate: FrameRatePreference)],
         bitratePreference: BitratePreference, hostCeiling: Int, codecCandidates: [VideoCodec]
@@ -170,11 +196,7 @@ enum HostSessionError: Error {
                     includeAudio: targetPlan.audio, bitratePreference: bitratePreference,
                     hostCeiling: hostCeiling, codecCandidates: codecCandidates)
 
-                currentDisplayMode = candidate.mode
-                currentFrameRate = candidate.frameRate
-                currentBitratePreference = bitratePreference
-                currentMaximumBitRate = BitratePolicy.effectiveMaximumBitRate(
-                    for: bitratePreference, ceiling: hostCeiling)
+                record(candidate, bitratePreference: bitratePreference, hostCeiling: hostCeiling)
                 isStarted = true
 
                 return candidate
@@ -185,9 +207,7 @@ enum HostSessionError: Error {
                 }
 
                 lastError = error
-                NearaLog.session.warning(
-                    "Display failed \(candidate.mode.pixelWidth, privacy: .public)x\(candidate.mode.pixelHeight, privacy: .public)@\(candidate.frameRate.rawValue, privacy: .public): \(String(describing: error), privacy: .public) - trying fallback"
-                )
+                logFallback(candidate, error: error, action: "start")
             }
         }
 
@@ -220,20 +240,14 @@ enum HostSessionError: Error {
                     includeAudio: includeAudio, bitratePreference: bitratePreference,
                     hostCeiling: hostCeiling, codecCandidates: codecCandidates)
 
-                currentDisplayMode = candidate.mode
-                currentFrameRate = candidate.frameRate
-                currentBitratePreference = bitratePreference
-                currentMaximumBitRate = BitratePolicy.effectiveMaximumBitRate(
-                    for: bitratePreference, ceiling: hostCeiling)
+                record(candidate, bitratePreference: bitratePreference, hostCeiling: hostCeiling)
 
                 return candidate
             } catch {
                 if error is CancellationError || isEnded || !scope.isActive { throw error }
 
                 lastError = error
-                NearaLog.session.warning(
-                    "Display reconfigure failed \(candidate.mode.pixelWidth, privacy: .public)x\(candidate.mode.pixelHeight, privacy: .public)@\(candidate.frameRate.rawValue, privacy: .public): \(String(describing: error), privacy: .public) - trying fallback"
-                )
+                logFallback(candidate, error: error, action: "reconfigure")
             }
         }
 
@@ -261,23 +275,7 @@ enum HostSessionError: Error {
 
         await stopScreenCaptureAndWait()
 
-        let actions = activePlan.transition(to: .empty)
-
-        for action in actions {
-            switch action {
-            case .releaseAndDestroyKeyboard: await performReleaseAndDestroyKeyboard()
-
-            case .stopAudio: performStopAudio()
-
-            case .disableTouch: await performDisableTouch()
-
-            case .destroyDisplay: await performDestroyDisplay()
-
-            default: break
-            }
-        }
-
-        // Defensively release any partially provisioned resources.
+        // Release whatever exists, including partially provisioned resources.
         if keyboardDevice != nil { await performReleaseAndDestroyKeyboard() }
 
         if activeAudioSender != nil || audioCaptureOutput != nil { performStopAudio() }
@@ -409,41 +407,30 @@ enum HostSessionError: Error {
 
             guard !self.isEnded, self.scope.isActive else { throw HostSessionError.sessionEnded }
 
+            let applied: (mode: DisplayMode, frameRate: FrameRatePreference)
+
             if !self.isStarted {
-                let applied = try await self.performInitialStart(
+                applied = try await self.performInitialStart(
                     candidates: candidates, bitratePreference: request.bitrate,
                     hostCeiling: hostCeiling, codecCandidates: codecCandidates)
-
-                return DisplayConfigurationApplied(
-                    mode: applied.mode, frameRate: applied.frameRate,
-                    maximumBitRate: effectiveMaxBitRate, codec: self.currentCodec)
-            }
-
-            if let first = candidates.first, self.currentDisplayMode == first.mode,
+            } else if let first = candidates.first, self.currentDisplayMode == first.mode,
                 self.currentFrameRate == first.frameRate,
                 codecCandidates.contains(self.currentCodec)
             {
                 if self.currentBitratePreference != request.bitrate
                     || self.currentMaximumBitRate != effectiveMaxBitRate
                 {
-                    let controller = BitratePolicy.controller(
-                        for: request.bitrate, ceiling: hostCeiling)
-                    let fixedRate = BitratePolicy.fixedRate(
-                        for: request.bitrate, ceiling: hostCeiling)
-                    self.activeVideoSender?.updateBitratePolicy(
-                        controller: controller, fixedBitRate: fixedRate)
+                    self.pushBitratePolicy(request.bitrate, ceiling: hostCeiling)
                     self.currentBitratePreference = request.bitrate
                     self.currentMaximumBitRate = effectiveMaxBitRate
                 }
 
-                return DisplayConfigurationApplied(
-                    mode: first.mode, frameRate: first.frameRate,
-                    maximumBitRate: effectiveMaxBitRate, codec: self.currentCodec)
+                applied = first
+            } else {
+                applied = try await self.performReconfigure(
+                    candidates: candidates, bitratePreference: request.bitrate,
+                    hostCeiling: hostCeiling, codecCandidates: codecCandidates)
             }
-
-            let applied = try await self.performReconfigure(
-                candidates: candidates, bitratePreference: request.bitrate,
-                hostCeiling: hostCeiling, codecCandidates: codecCandidates)
 
             return DisplayConfigurationApplied(
                 mode: applied.mode, frameRate: applied.frameRate,
@@ -515,11 +502,7 @@ enum HostSessionError: Error {
             for: currentBitratePreference, ceiling: hostCeiling)
 
         if currentMaximumBitRate != effectiveMaxBitRate {
-            let controller = BitratePolicy.controller(
-                for: currentBitratePreference, ceiling: hostCeiling)
-            let fixedRate = BitratePolicy.fixedRate(
-                for: currentBitratePreference, ceiling: hostCeiling)
-            activeVideoSender?.updateBitratePolicy(controller: controller, fixedBitRate: fixedRate)
+            pushBitratePolicy(currentBitratePreference, ceiling: hostCeiling)
             currentMaximumBitRate = effectiveMaxBitRate
         }
 

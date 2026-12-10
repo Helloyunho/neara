@@ -39,10 +39,6 @@ import Testing
             VideoCodecNegotiator.negotiatedCandidates(
                 clientSupported: [.hevc, .hevc, .h264], serverSupported: [.hevc, .h264])
                 == [.hevc, .h264])
-
-        #expect(
-            VideoCodecNegotiator.selectCodec(
-                clientSupported: [.hevc42210], serverSupported: [.h264]) == .h264)
     }
 
     @Test func displayConfigCodecRoundTripAndValidation() throws {

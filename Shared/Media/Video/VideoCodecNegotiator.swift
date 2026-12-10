@@ -132,11 +132,4 @@ enum VideoCodecNegotiator {
 
         return mutual.isEmpty ? [.h264] : mutual
     }
-
-    static func selectCodec(
-        clientSupported: [VideoCodec]?, serverSupported: [VideoCodec]
-    ) -> VideoCodec {
-        negotiatedCandidates(clientSupported: clientSupported, serverSupported: serverSupported)
-            .first ?? .h264
-    }
 }

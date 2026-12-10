@@ -106,10 +106,6 @@ nonisolated enum MacUnlockKeyStore {
 
     // MARK: - Methods
 
-    static func hasKey(for macFingerprint: Data) -> Bool {
-        storedKeyData(for: macFingerprint) != nil
-    }
-
     static func deleteKey(for macFingerprint: Data) {
         SecItemDelete(query(for: macFingerprint) as CFDictionary)
     }

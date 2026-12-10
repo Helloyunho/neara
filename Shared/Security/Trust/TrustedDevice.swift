@@ -15,9 +15,7 @@ enum TrustedDeviceError: Error {
     case invalidPairingDate
     case invalidRecord
     case recordTooLarge
-    case existingTrustConflict
     case keychainFailure(OSStatus)
-    case revocationPending
 }
 
 struct ManualEndpoint: Codable, Equatable, Sendable {

@@ -56,12 +56,4 @@ struct TrustedDeviceDirectory: Equatable, Sendable {
 
         devices[index].savedGrant = grant
     }
-
-    mutating func updatePreferences(_ preferences: DevicePreferences, fingerprint: Data) {
-        guard let index = devices.firstIndex(where: { $0.fingerprint == fingerprint }) else {
-            return
-        }
-
-        devices[index].preferences = preferences
-    }
 }

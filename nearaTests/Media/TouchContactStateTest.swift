@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[TouchState] PASS:", description)
-        }
-
         let first = NormalizedTouchContact(
             id: 0,
             x: 16384,

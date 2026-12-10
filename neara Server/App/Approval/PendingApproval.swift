@@ -125,12 +125,6 @@ enum PermissionPromptContent {
         ]
     }
 
-    static func approvalID(from userInfo: [AnyHashable: Any]) -> UUID? {
-        guard let raw = userInfo[approvalIDUserInfoKey] as? String else { return nil }
-
-        return UUID(uuidString: raw)
-    }
-
     static func connectionID(from userInfo: [AnyHashable: Any]) -> UUID? {
         guard let raw = userInfo[connectionIDUserInfoKey] as? String else { return nil }
 

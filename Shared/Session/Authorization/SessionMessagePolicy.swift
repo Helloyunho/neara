@@ -14,8 +14,6 @@ struct SessionMessagePolicy {
     let minimumPayloadSize: Int
     let maximumPayloadSize: Int
 
-    var allowsEmptyPayload: Bool { minimumPayloadSize == 0 }
-
     init(
         senderRole: DeviceRole, requiredCapability: SessionCapabilities,
         minimumPayloadSize: Int = 1, maximumPayloadSize: Int

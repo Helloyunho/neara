@@ -19,17 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[SessionControlMessages] PASS:", description)
-        }
-
         // MARK: - Protocol version and advertised features
 
         try check(
@@ -241,7 +230,7 @@ import Testing
             try check(
                 policy.senderRole == expectedSender
                     && policy.requiredCapability == .videoStreaming
-                    && !policy.allowsEmptyPayload && policy.maximumPayloadSize == 1024,
+                    && policy.minimumPayloadSize > 0 && policy.maximumPayloadSize == 1024,
                 "Policy for \(type) has sender \(expectedSender), videoStreaming, max 1024"
             )
         }

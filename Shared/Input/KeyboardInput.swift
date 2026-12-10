@@ -25,8 +25,6 @@ struct KeyboardInput: Equatable, Sendable {
         keys.count <= Self.maximumKeys && keys.allSatisfy { Self.isSupportedUsage($0) }
     }
 
-    var isReleased: Bool { modifiers == 0 && keys.isEmpty && !fnPressed }
-
     // MARK: - Initialization
 
     init(modifiers: UInt8, keys: Set<UInt8>, fnPressed: Bool = false) {

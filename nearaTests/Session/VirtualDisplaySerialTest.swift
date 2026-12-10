@@ -8,26 +8,11 @@ import Testing
 @testable import neara_Server
 
 @Suite struct VirtualDisplaySerialTest {
-    enum TestError: Error {
-        case failed(String)
-    }
-
     @Test func run() throws {
         try Self.runSuite()
     }
 
     private static func runSuite() throws {
-        func check(
-            _ condition: Bool,
-            _ description: String
-        ) throws {
-            guard condition else {
-                throw TestError.failed(description)
-            }
-
-            print("[VirtualDisplaySerial] PASS:", description)
-        }
-
         let ipadA = Data([0x1E, 0xB7, 0x42, 0x09] + Array(repeating: 7, count: 28))
         let ipadB = Data([0x9C, 0x01, 0x00, 0xFF] + Array(repeating: 7, count: 28))
 
