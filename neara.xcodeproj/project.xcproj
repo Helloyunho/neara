@@ -167,6 +167,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Config/ClientInfo.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "neara",
+        "INFOPLIST_KEY_GCSupportsControllerUserInteraction": "YES",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_NSCameraUsageDescription": "neara needs camera permission to connect with QR code.",
         "INFOPLIST_KEY_NSFaceIDUsageDescription": "neara uses Face ID to confirm it's you before unlocking your Mac.",

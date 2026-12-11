@@ -475,7 +475,7 @@ struct SessionView: View {
     @State private var toolbarSize = CGSize(width: 240, height: 44)
     @State private var toolbarDragOffset: CGSize = .zero
     @State private var showSettingsSheet = false
-    @State private var hingeStatus: UIHinge.Status?
+    @State private var hingeStatus: DeviceHinge.Status?
     @State private var showTrackpadOverlay = false
     @State private var trackpadCursor = TrackpadCursor()
     @State private var streamAreaSize = CGSize.zero
@@ -512,7 +512,7 @@ struct SessionView: View {
         }.ignoresSafeArea(edges: modifierBarMode == .overlay ? .all : [.top, .horizontal])
             .onGeometryChange(for: CGSize.self) { $0.size } action: { containerSize = $0 }
             .background(Color.black.ignoresSafeArea())
-            .background { HingeObserver(status: $hingeStatus).frame(width: 0, height: 0) }
+            .onHingeChange { _, new in hingeStatus = new.hinge?.status }
             .background {
                 if let sender = controller.sessionKeyboardSender, sender.isActive {
                     PhysicalKeyboardCaptureView(
