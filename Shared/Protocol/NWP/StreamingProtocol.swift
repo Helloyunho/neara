@@ -45,6 +45,8 @@ nonisolated enum MessageType: UInt8, Sendable {
     case microphoneFrame = 0x31
     case gamepadInput = 0x32
     case gamepadRumble = 0x33
+    case clientClipboard = 0x34
+    case hostClipboard = 0x35
 }
 
 nonisolated struct MessageFlags: OptionSet, Sendable {

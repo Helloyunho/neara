@@ -48,17 +48,21 @@ struct SessionCapabilities: OptionSet, Codable, Sendable {
     /// Granted per device by the Mac user.
     static let gamepad = Self(rawValue: 1 << 6)
 
+    /// Keeps the iPad's and the Mac's text clipboards in step. Granted per
+    /// device by the Mac user, since a clipboard often holds secrets.
+    static let clipboard = Self(rawValue: 1 << 7)
+
     /// What a session asks for by default. Deliberately excludes
-    /// `.macUnlock` and `.microphone`, which must be requested and granted
-    /// on their own.
+    /// `.macUnlock`, `.microphone` and `.clipboard`, which must be requested
+    /// and granted on their own.
     static let all: Self = [
         .videoStreaming, .touchInput, .keyboardInput, .audioStreaming, .gamepad,
     ]
 
     /// Every capability this version understands, used to reject unknown bits.
-    static let known: Self = all.union([.macUnlock, .microphone])
+    static let known: Self = all.union([.macUnlock, .microphone, .clipboard])
 
-    let rawValue: UInt8
+    let rawValue: UInt16
 }
 
 extension SessionCapabilities {

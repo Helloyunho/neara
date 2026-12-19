@@ -92,6 +92,8 @@ struct SessionSettingsView: View {
 
             Toggle("Game controller", isOn: capabilityBinding(for: .gamepad))
 
+            Toggle("Clipboard", isOn: capabilityBinding(for: .clipboard))
+
             Toggle("Microphone", isOn: capabilityBinding(for: .microphone))
 
             if let failure = controller.microphoneFailure {

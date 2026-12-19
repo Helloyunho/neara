@@ -86,6 +86,14 @@ struct DevicesSettingsTab: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle(
+                            "Clipboard", isOn: savedGrantBinding(for: device, capability: .clipboard))
+
+                        Text("Copied text is shared both ways. Password manager copies are skipped.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(
                             "Game controller",
                             isOn: savedGrantBinding(for: device, capability: .gamepad))
 
@@ -209,6 +217,9 @@ struct DevicesSettingsTab: View {
         }
         if capabilities.contains(.gamepad) {
             names.append(String(localized: "Game controller", comment: "Session permission name."))
+        }
+        if capabilities.contains(.clipboard) {
+            names.append(String(localized: "Clipboard", comment: "Session permission name."))
         }
         if capabilities.contains(.macUnlock) {
             names.append(

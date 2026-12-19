@@ -142,7 +142,8 @@ extension HostController {
                 .latencyProbeReply, .touchInput, .stylusInput, .mouseInput, .keyboardInput, .gamepadInput,
                 .gamepadRumble, .requestKeyframe, .videoFeedback, .permissionChangeRequest, .permissionChangeResult,
                 .displayConfigurationRequest, .displayConfigurationApplied, .macUnlockStatus,
-                .macUnlockChallengeRequest, .macUnlockChallenge, .macUnlockProof, .macUnlockResult:
+                .macUnlockChallengeRequest, .macUnlockChallenge, .macUnlockProof, .macUnlockResult,
+                .clientClipboard, .hostClipboard:
 
                 try receiveSessionMessage(message, for: peer)
 

@@ -122,6 +122,7 @@ import os
     var sessionKeyboardSender: SessionKeyboardSender?
     var sessionMicrophoneSender: SessionMicrophoneSender?
     var sessionGamepadSender: SessionGamepadSender?
+    var sessionClipboard: ClientClipboard?
     let gameControllers = GameControllerMonitor()
     /// Why the microphone permission was last handed back; shown in session settings.
     var microphoneFailure: MicrophoneError?

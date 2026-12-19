@@ -144,15 +144,15 @@ import Testing
             rawValue: 0
         ).validate(allowEmpty: true)
 
-        // Exhaustively test every possible UInt8 bitmask.
+        // Exhaustively test every known bitmask and the first unknown bit.
 
-        for rawValue in UInt8.min...UInt8.max {
+        for rawValue in UInt16.min...0x1FF {
             let capabilities = SessionCapabilities(
                 rawValue: rawValue
             )
 
-            // Video (bit 0) plus any mix of the five optional capabilities.
-            if rawValue <= 127 && rawValue & 1 == 1 {
+            // Video (bit 0) plus any mix of the seven optional capabilities.
+            if rawValue <= 0xFF && rawValue & 1 == 1 {
                 try capabilities.validate()
                 continue
             }

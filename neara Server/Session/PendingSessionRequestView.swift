@@ -17,6 +17,7 @@ struct PendingSessionRequestView: View {
     @State private var allowUnlock: Bool
     @State private var allowMicrophone: Bool
     @State private var allowGamepad: Bool
+    @State private var allowClipboard: Bool
 
     private var requestedTouch: Bool { extraCapabilities.contains(.touchInput) }
 
@@ -29,6 +30,8 @@ struct PendingSessionRequestView: View {
     private var requestedGamepad: Bool { extraCapabilities.contains(.gamepad) }
 
     private var requestedUnlock: Bool { extraCapabilities.contains(.macUnlock) }
+
+    private var requestedClipboard: Bool { extraCapabilities.contains(.clipboard) }
 
     private var selectedExtraCapabilities: SessionCapabilities {
         var extra: SessionCapabilities = []
@@ -44,6 +47,8 @@ struct PendingSessionRequestView: View {
         if requestedGamepad && allowGamepad { extra.insert(.gamepad) }
 
         if requestedUnlock && allowUnlock { extra.insert(.macUnlock) }
+
+        if requestedClipboard && allowClipboard { extra.insert(.clipboard) }
 
         return extra
     }
@@ -161,6 +166,22 @@ struct PendingSessionRequestView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            if requestedClipboard {
+                Toggle(isOn: $allowClipboard) {
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text("Clipboard")
+
+                            Text("Share copied text between this Mac and this device").font(
+                                .caption
+                            ).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "doc.on.clipboard")
+                    }
+                }
+            }
+
             if requestedGamepad {
                 Toggle(isOn: $allowGamepad) {
                     Label {
@@ -217,6 +238,7 @@ struct PendingSessionRequestView: View {
             allowMicrophone = isPermissionChange && extraCapabilities.contains(.microphone)
             allowGamepad = isPermissionChange && extraCapabilities.contains(.gamepad)
             allowUnlock = isPermissionChange && extraCapabilities.contains(.macUnlock)
+            allowClipboard = isPermissionChange && extraCapabilities.contains(.clipboard)
         }
     }
 
@@ -248,5 +270,7 @@ struct PendingSessionRequestView: View {
             initialValue: isPermissionChange && extraCapabilities.contains(.gamepad))
         _allowUnlock = State(
             initialValue: isPermissionChange && extraCapabilities.contains(.macUnlock))
+        _allowClipboard = State(
+            initialValue: isPermissionChange && extraCapabilities.contains(.clipboard))
     }
 }

@@ -34,6 +34,9 @@ extension ClientController {
             if currentActive.contains(.gamepad) && !caps.contains(.gamepad) {
                 stopGamepadSender()
             }
+            if currentActive.contains(.clipboard) && !caps.contains(.clipboard) {
+                stopClipboardSync()
+            }
 
             let request = PermissionChangeRequest(requestID: UUID(), requested: caps)
             try request.validate()
@@ -122,6 +125,12 @@ extension ClientController {
             if sessionGamepadSender == nil { try startGamepadSender(scope: scope, grant: grant) }
         } else {
             stopGamepadSender(sendRelease: false)
+        }
+
+        if caps.contains(.clipboard) {
+            if sessionClipboard == nil { try startClipboardSync(scope: scope, grant: grant) }
+        } else {
+            stopClipboardSync()
         }
     }
 
@@ -290,6 +299,39 @@ extension ClientController {
         sender.close()
 
         NearaLog.session.info("Touch client sender stopped")
+    }
+
+    func startClipboardSync(scope: SessionWorkScope, grant: SessionGrant) throws {
+        let context = scope.context
+        let clipboard = ClientClipboard { [weak self] text in
+            guard let self, self.sessionResources.context == context,
+                let payload = ClipboardText.payload(for: text)
+            else { return }
+
+            try? self.sendSessionMessage(
+                .control(.clientClipboard, payload: payload), connectionID: context.connectionID,
+                sessionID: context.sessionID)
+        }
+
+        let adopted = sessionResources.adopt(clipboard, scope: scope) { [weak self] clipboard in
+            clipboard.close()
+
+            if self?.sessionClipboard === clipboard { self?.sessionClipboard = nil }
+        }
+
+        guard adopted else { throw SessionWorkError.inactiveSession }
+
+        try scope.checkActive()
+
+        sessionClipboard = clipboard
+
+        NearaLog.session.info(
+            "Clipboard sync started: \(context.sessionID.uuidString, privacy: .public)")
+    }
+
+    func stopClipboardSync() {
+        sessionClipboard?.close()
+        sessionClipboard = nil
     }
 
     func stopGamepadSender(sendRelease: Bool = true) {

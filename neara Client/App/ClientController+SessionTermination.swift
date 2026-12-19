@@ -181,6 +181,10 @@ extension ClientController {
             if grant.grantedCapabilities.contains(.gamepad) {
                 try startGamepadSender(scope: scope, grant: grant)
             }
+
+            if grant.grantedCapabilities.contains(.clipboard) {
+                try startClipboardSync(scope: scope, grant: grant)
+            }
         } catch {
             connection.revokeSession(context)
             sessionResources.end(context)

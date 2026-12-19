@@ -158,6 +158,16 @@ extension SessionMessagePolicy {
             return Self(
                 senderRole: .client, requiredCapability: .microphone, maximumPayloadSize: 4 * 1024)
 
+        case .clientClipboard:
+            return Self(
+                senderRole: .client, requiredCapability: .clipboard,
+                maximumPayloadSize: ClipboardText.maximumByteCount)
+
+        case .hostClipboard:
+            return Self(
+                senderRole: .host, requiredCapability: .clipboard,
+                maximumPayloadSize: ClipboardText.maximumByteCount)
+
         default: return nil
         }
     }

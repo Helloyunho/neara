@@ -234,6 +234,8 @@ extension HostController {
         case .displayConfigurationRequest:
             try receiveDisplayConfigurationRequest(message.payload, for: peer)
 
+        case .clientClipboard: try receiveClipboard(message.payload)
+
         case .macUnlockChallengeRequest:
             try receiveMacUnlockChallengeRequest(message.payload, for: peer)
 

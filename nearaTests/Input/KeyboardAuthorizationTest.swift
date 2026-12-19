@@ -50,7 +50,7 @@ import Testing
         )
 
         // Test every valid grant combination.
-        for mask: UInt8 in [1, 3, 5, 7, 9, 11, 13, 15] {
+        for mask: UInt16 in [1, 3, 5, 7, 9, 11, 13, 15] {
             var authorizer = SessionAuthorizer()
 
             try authorizer.activate(

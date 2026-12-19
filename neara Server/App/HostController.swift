@@ -74,6 +74,7 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
     /// does not clear a lockout.
     @ObservationIgnored var unlockAuthorizers: [Data: MacUnlockAuthorizer] = [:]
     @ObservationIgnored var peerRouter = HostPeerRouter()
+    @ObservationIgnored let clipboard = HostClipboard()
     @ObservationIgnored var nextPeerSequence: UInt64 = 0
     @ObservationIgnored var pendingSessionEndTasks: [Data: Task<Void, Never>] = [:]
     @ObservationIgnored var pendingSessionEndTaskIDs: [Data: UUID] = [:]
@@ -192,6 +193,8 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
         pairingServer = PairingServer(invitationManager: manager)
 
         macUnlock.onStateChanged = { [weak self] in self?.broadcastMacUnlockStatus() }
+
+        clipboard.onChange = { [weak self] text in self?.broadcastClipboard(text) }
 
         permissionPromptNotifier.onAnswer = { [weak self] requestID, connectionID, answer in
             self?.resolveApproval(id: requestID, connectionID: connectionID, answer: answer)

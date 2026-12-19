@@ -12,7 +12,7 @@ struct NearaBuildInfo: Codable, Equatable, Sendable {
 
     static let supportedFeatures: [String] = [
         "video", "touch", "keyboard", "fn", "mediaKeys", "audio", "stats", "permissionChange",
-        "displayConfig", "macUnlock", "microphone", "gamepad",
+        "displayConfig", "macUnlock", "microphone", "gamepad", "clipboard",
     ]
 
     let appVersion: String

@@ -244,6 +244,17 @@
         }
       }
     },
+    "Clipboard" : {
+      "comment" : "A toggle for sharing the clipboard with the Mac.",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드"
+          }
+        }
+      }
+    },
     "Collapse session toolbar" : {
       "localizations" : {
         "ko" : {

@@ -82,6 +82,13 @@ extension ClientController {
 
         case .displayConfigurationApplied: try acceptDisplayConfigurationApplied(message.payload)
 
+        case .hostClipboard:
+            guard let text = ClipboardText.text(from: message.payload) else {
+                throw SessionAuthorizationError.invalidMessage
+            }
+
+            sessionClipboard?.write(text)
+
         case .macUnlockStatus: try acceptMacUnlockStatus(message.payload)
 
         case .macUnlockChallenge: try acceptMacUnlockChallenge(message.payload)
