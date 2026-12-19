@@ -44,7 +44,7 @@ extension ClientController {
 
         case .notAllowed:
             return String(
-                localized: "Unlocking isn't turned on for this iPad in your Mac's settings.",
+                localized: "Unlocking isn't turned on for this device in your Mac's settings.",
                 comment: "Mac unlock refusal.")
 
         case .notLocked:
@@ -58,7 +58,7 @@ extension ClientController {
         case .invalidProof:
             return String(
                 localized:
-                    "Your Mac didn't accept this iPad's unlock key. Reset it in your Mac's Devices settings.",
+                    "Your Mac didn't accept this device's unlock key. Reset it in your Mac's Devices settings.",
                 comment: "Mac unlock refusal.")
 
         case .rateLimited:
@@ -79,18 +79,18 @@ extension ClientController {
 
         case .secureEnclaveUnavailable, .biometryUnavailable:
             return String(
-                localized: "Face ID or Touch ID isn't available on this iPad.",
+                localized: "Face ID or Touch ID isn't available on this device.",
                 comment: "Mac unlock error.")
 
         case .keyMissing, .keyInvalidated:
             return String(
                 localized:
-                    "This iPad's unlock key no longer works. Reset it in your Mac's Devices settings.",
+                    "This device's unlock key no longer works. Reset it in your Mac's Devices settings.",
                 comment: "Mac unlock error. Shown after Face ID or Touch ID data changed.")
 
         case .failed:
             return String(
-                localized: "Couldn't set up unlocking on this iPad.", comment: "Mac unlock error.")
+                localized: "Couldn't set up unlocking on this device.", comment: "Mac unlock error.")
         }
     }
 

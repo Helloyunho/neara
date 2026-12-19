@@ -54,7 +54,7 @@ import os
         guard
             await MacOwnerVerification.authenticateOwner(
                 reason: String(
-                    localized: "Allow your iPad to unlock this Mac",
+                    localized: "Allow your device to unlock this Mac",
                     comment: "System authentication prompt shown before storing the Mac password."
                 ))
         else { throw SetupError.authenticationFailed }
@@ -78,7 +78,7 @@ import os
         guard
             await MacOwnerVerification.authenticateOwner(
                 reason: String(
-                    localized: "Stop allowing your iPad to unlock this Mac",
+                    localized: "Stop allowing your device to unlock this Mac",
                     comment: "System authentication prompt shown before removing the Mac password."
                 ))
         else { throw SetupError.authenticationFailed }

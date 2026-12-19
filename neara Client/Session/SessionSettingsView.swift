@@ -147,7 +147,7 @@ struct SessionSettingsView: View {
             Text("Game Controllers")
         } footer: {
             Text(
-                "Connect a controller to this iPad over Bluetooth or a cable. It acts as a gamepad on your Mac while Game controller is on. Up to \(GamepadInput.maximumSlots) controllers are used."
+                "Connect a controller to this device over Bluetooth or a cable. It acts as a gamepad on your Mac while Game controller is on. Up to \(GamepadInput.maximumSlots) controllers are used."
             )
         }
     }
@@ -221,7 +221,7 @@ struct SessionSettingsView: View {
         case .permissionDenied:
             return String(
                 localized: "Allow microphone access for neara in Settings.",
-                comment: "Shown under the Microphone toggle when iPadOS denied access.")
+                comment: "Shown under the Microphone toggle when iOS denied access.")
         case .unsupportedInputFormat, .engineFailed:
             return String(
                 localized: "The microphone could not be started.",
@@ -241,7 +241,8 @@ struct SessionSettingsView: View {
                 if enabled { next.insert(capability) } else { next.remove(capability) }
 
                 if syncAudioPreference {
-                    controller.updateCurrentPeerPreferences { prefs in prefs.audioEnabled = enabled
+                    controller.updateCurrentPeerPreferences { prefs in
+                        prefs.audioEnabled = enabled
                     }
                 }
 

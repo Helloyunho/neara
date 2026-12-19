@@ -10,6 +10,12 @@
             "state" : "new",
             "value" : "neara"
           }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neara"
+          }
         }
       }
     },
@@ -20,6 +26,12 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
+            "value" : "neara Client"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "neara Client"
           }
         }
@@ -34,6 +46,12 @@
             "state" : "new",
             "value" : "neara needs camera permission to connect with QR code."
           }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neara가 QR 코드로 연결하기 위해선 카메라 권한이 필요해요."
+          }
         }
       }
     },
@@ -45,6 +63,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "neara uses Face ID to confirm it's you before unlocking your Mac."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neara가 FaceID를 이용하여 본인 확인 후 Mac을 잠금해제해요."
           }
         }
       }
@@ -58,6 +82,12 @@
             "state" : "new",
             "value" : "neara finds your Mac on the local network."
           }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neara가 로컬 네트워크에서 Mac을 찾아요."
+          }
         }
       }
     },
@@ -69,6 +99,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "neara sends your device's microphone to your Mac when you turn Microphone on."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neara가 마이크 활성화 시 이 기기의 마이크를 Mac에 전송해요."
           }
         }
       }
