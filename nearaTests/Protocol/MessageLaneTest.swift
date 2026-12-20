@@ -44,6 +44,7 @@ import Testing
             (.permissionChangeResult, .control),
             (.displayConfigurationRequest, .control),
             (.displayConfigurationApplied, .control),
+            (.videoPause, .control),
         ]
 
         for (type, lane) in expected {

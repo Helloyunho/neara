@@ -189,6 +189,11 @@ extension SessionMessagePolicy {
                 senderRole: .client, requiredCapability: .fileTransfer,
                 maximumPayloadSize: FileCancel.maximumPayloadSize)
 
+        case .videoPause:
+            return Self(
+                senderRole: .client, requiredCapability: .videoStreaming, minimumPayloadSize: 1,
+                maximumPayloadSize: 1)
+
         default: return nil
         }
     }

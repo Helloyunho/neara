@@ -15,10 +15,14 @@ import UIKit
 @MainActor final class ClientClipboard {
     // MARK: - Properties
 
+    private static let echoCooldown: Duration = .milliseconds(1500)
+
     private let send: (String) -> Void
     private var lastChangeCount = UIPasteboard.general.changeCount
     private var observers: [any NSObjectProtocol] = []
     private var readTask: Task<Void, Never>?
+    private var suppressSendUntil: ContinuousClock.Instant?
+    private var suppressReceiveUntil: ContinuousClock.Instant?
 
     /// The last text sent or received, so nothing is sent twice or echoed back.
     private var lastText: String?
@@ -50,6 +54,8 @@ import UIKit
 
         lastChangeCount = changeCount
 
+        if let until = suppressSendUntil, ContinuousClock.now < until { return }
+
         readTask?.cancel()
         readTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
@@ -59,7 +65,10 @@ import UIKit
                 text != lastText
             else { return }
 
+            if let until = suppressSendUntil, ContinuousClock.now < until { return }
+
             lastText = text
+            suppressReceiveUntil = ContinuousClock.now + Self.echoCooldown
             send(text)
         }
     }
@@ -68,7 +77,12 @@ import UIKit
 
     /// Puts the Mac's text on the iPad without echoing it back.
     func write(_ text: String) {
+        let now = ContinuousClock.now
+        if let until = suppressReceiveUntil, now < until { return }
+        guard text != lastText else { return }
+
         lastText = text
+        suppressSendUntil = now + Self.echoCooldown
         UIPasteboard.general.string = text
         lastChangeCount = UIPasteboard.general.changeCount
     }

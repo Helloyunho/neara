@@ -139,11 +139,14 @@ extension HostController {
             case .sessionRequest: try receiveSessionRequest(message.payload, for: peer)
 
             case .videoConfiguration, .videoFrame, .audioConfiguration, .audioFrame, .latencyProbe,
-                .latencyProbeReply, .touchInput, .stylusInput, .mouseInput, .keyboardInput, .gamepadInput,
-                .gamepadRumble, .requestKeyframe, .videoFeedback, .permissionChangeRequest, .permissionChangeResult,
+                .latencyProbeReply, .touchInput, .stylusInput, .mouseInput, .keyboardInput,
+                .gamepadInput,
+                .gamepadRumble, .requestKeyframe, .videoFeedback, .permissionChangeRequest,
+                .permissionChangeResult,
                 .displayConfigurationRequest, .displayConfigurationApplied, .macUnlockStatus,
                 .macUnlockChallengeRequest, .macUnlockChallenge, .macUnlockProof, .macUnlockResult,
-                .clientClipboard, .hostClipboard, .fileOffer, .fileStatus, .fileChunk, .fileCancel:
+                .clientClipboard, .hostClipboard, .fileOffer, .fileStatus, .fileChunk, .fileCancel,
+                .videoPause:
 
                 try receiveSessionMessage(message, for: peer)
 

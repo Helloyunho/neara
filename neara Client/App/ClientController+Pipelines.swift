@@ -119,7 +119,9 @@ extension ClientController {
         }
 
         if caps.contains(.microphone) {
-            if sessionMicrophoneSender == nil { try startMicrophoneSender(scope: scope, grant: grant) }
+            if sessionMicrophoneSender == nil {
+                try startMicrophoneSender(scope: scope, grant: grant)
+            }
         } else {
             stopMicrophoneSender()
         }
@@ -447,11 +449,13 @@ extension ClientController {
     func enterBackground() {
         sessionVideoPipeline?.setPaused(true)
         sessionActivity?.setVideoPaused(true)
+        sendVideoPause(true)
     }
 
     func enterForeground() {
         sessionAudioPipeline?.resume()
         sessionActivity?.setVideoPaused(false)
+        sendVideoPause(false)
 
         guard let pipeline = sessionVideoPipeline else { return }
 
@@ -459,6 +463,16 @@ extension ClientController {
 
         // Decoding stopped mid-stream, so the next frame needs a fresh keyframe.
         requestVideoRecovery(context: pipeline.context)
+    }
+
+    private func sendVideoPause(_ paused: Bool) {
+        guard trustOperationsAvailable, trustedConnectionState == .connected,
+            case .authorized(let connectionID, let grant) = clientSessionState,
+            activeAuthenticatedConnectionID == connectionID
+        else { return }
+
+        let message = StreamMessage.control(.videoPause, payload: Data([paused ? 1 : 0]))
+        try? sendSessionMessage(message, connectionID: connectionID, sessionID: grant.sessionID)
     }
 
     /// Ends the session and lets go of everything still held on the Mac.

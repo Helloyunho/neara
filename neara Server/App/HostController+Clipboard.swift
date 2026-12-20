@@ -27,6 +27,19 @@ extension HostController {
         }
     }
 
+    /// Sends the Mac's current clipboard once when a session starts with `.clipboard`.
+    func sendCurrentClipboard(to peer: HostPeer) {
+        guard let grant = peer.activeGrant, grant.grantedCapabilities.contains(.clipboard),
+            let text = clipboard.currentText(), let payload = ClipboardText.payload(for: text)
+        else { return }
+
+        do {
+            try sendSessionMessage(
+                .control(.hostClipboard, payload: payload), connectionID: peer.connectionID,
+                sessionID: grant.sessionID)
+        } catch { NearaLog.session.warning("Initial clipboard could not be sent") }
+    }
+
     func receiveClipboard(_ payload: Data) throws {
         guard let text = ClipboardText.text(from: payload) else {
             throw SessionAuthorizationError.invalidMessage

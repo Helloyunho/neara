@@ -238,6 +238,13 @@ extension HostController {
 
         case .fileOffer, .fileChunk, .fileCancel: try receiveFileMessage(message, for: peer)
 
+        case .videoPause:
+            guard message.payload.count == 1, let byte = message.payload.first, byte <= 1 else {
+                throw SessionAuthorizationError.invalidMessage
+            }
+
+            peer.session?.setVideoPaused(byte == 1)
+
         case .macUnlockChallengeRequest:
             try receiveMacUnlockChallengeRequest(message.payload, for: peer)
 
@@ -571,6 +578,7 @@ extension HostController {
 
         beginMacUnlockSession(for: peer)
         sendMacUnlockStatus(to: peer)
+        sendCurrentClipboard(to: peer)
 
         NearaLog.session.info(
             "Grant acknowledgment accepted for \(peer.device.card.deviceName); session ready sent, host authorization activated, sessionID: \(expectedGrant.sessionID.uuidString, privacy: .public); awaiting client display configuration"

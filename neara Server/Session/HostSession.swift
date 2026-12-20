@@ -341,6 +341,7 @@ enum HostSessionError: Error {
 
     var captureStream: SCStream?
     var captureOutput: DisplayCaptureOutput?
+    var isVideoPaused = false
     var audioCaptureOutput: AudioCaptureOutput?
     var captureOperationID: UUID?
     var captureTask: Task<Error?, Never>?
@@ -408,6 +409,17 @@ enum HostSessionError: Error {
 
     func setInputDisplayRotation(_ rotation: DisplayRotation) {
         touchReceiver.displayRotation = rotation
+    }
+
+    func setVideoPaused(_ paused: Bool) {
+        guard isVideoPaused != paused else { return }
+
+        isVideoPaused = paused
+        captureOutput?.setPaused(paused)
+
+        if !paused { requestKeyframe() }
+
+        NearaLog.video.info("Video \(paused ? "paused" : "resumed", privacy: .public) by client")
     }
 
     func applyDisplayConfiguration(_ request: DisplayConfigurationRequest) async throws
@@ -556,6 +568,10 @@ enum HostSessionError: Error {
         cachedStylusDisplayBounds = nil
         if let bundle = displayBundle {
             setInputDisplayRotation(DisplayRotation(degrees: CGDisplayRotation(bundle.displayID)))
+        }
+
+        if displaySource == .mirror {
+            Task { @MainActor [weak self] in await self?.updateMirrorStreamLetterbox() }
         }
 
         guard displaySource == .mirror, lastReportedMirrorDisplays != mirrorDisplays else {

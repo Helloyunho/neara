@@ -148,23 +148,9 @@ extension HostSession {
         activeAudioSender = audioSender
         audioCaptureOutput = createdAudioOutput
 
-        let captureSize = Self.captureDimensions(for: mode, codec: currentCodec)
-        let config = SCStreamConfiguration()
-        config.width = captureSize.width
-        config.height = captureSize.height
-        if let inputLetterbox {
-            let canvas = CGSize(width: captureSize.width, height: captureSize.height)
-            config.destinationRect = inputLetterbox.pixelRect(in: canvas)
-        }
-        config.pixelFormat = Self.capturePixelFormat(for: currentCodec)
-        config.minimumFrameInterval = CMTime(
-            value: 1, timescale: CMTimeScale(currentFrameRate.rawValue))
-        config.queueDepth = currentFrameRate == .fps120 ? 4 : 3
-        config.showsCursor = true
-        config.capturesAudio = true
-        config.sampleRate = 48000
-        config.channelCount = 2
-        config.excludesCurrentProcessAudio = true
+        let config = makeStreamConfiguration(
+            mode: mode, frameRate: currentFrameRate, codec: currentCodec, includeAudio: true,
+            letterbox: inputLetterbox)
 
         do {
             try await stream.updateConfiguration(config)
@@ -226,6 +212,62 @@ extension HostSession {
         let rawHeight = Int(mode.pixelHeight)
         guard codec == .hevc42210 else { return (rawWidth, rawHeight) }
         return (max(16, rawWidth & ~15), max(16, rawHeight & ~15))
+    }
+
+    func makeStreamConfiguration(
+        mode: DisplayMode, frameRate: FrameRatePreference, codec: VideoCodec, includeAudio: Bool,
+        letterbox: CanvasLetterbox?
+    ) -> SCStreamConfiguration {
+        let captureSize = Self.captureDimensions(for: mode, codec: codec)
+        let config = SCStreamConfiguration()
+        config.width = captureSize.width
+        config.height = captureSize.height
+        if let letterbox {
+            let canvas = CGSize(width: captureSize.width, height: captureSize.height)
+            config.destinationRect = letterbox.pixelRect(in: canvas)
+        }
+        config.pixelFormat = Self.capturePixelFormat(for: codec)
+        config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(frameRate.rawValue))
+        config.queueDepth = frameRate == .fps120 ? 4 : 3
+        config.showsCursor = true
+        config.capturesAudio = includeAudio
+        if includeAudio {
+            config.sampleRate = 48000
+            config.channelCount = 2
+            config.excludesCurrentProcessAudio = true
+        }
+        return config
+    }
+
+    func updateMirrorStreamLetterbox() async {
+        guard !isEnded, scope.isActive, displaySource == .mirror, let bundle = displayBundle,
+            let stream = captureStream, let mode = currentDisplayMode
+        else { return }
+
+        let displaySize = CGDisplayBounds(bundle.displayID).size
+        guard displaySize.width > 0, displaySize.height > 0 else { return }
+
+        let captureSize = Self.captureDimensions(for: mode, codec: currentCodec)
+        let canvas = CGSize(width: captureSize.width, height: captureSize.height)
+        let newLetterbox = CanvasLetterbox(display: displaySize, canvas: canvas)
+
+        guard newLetterbox != inputLetterbox else { return }
+
+        setInputLetterbox(newLetterbox)
+        let config = makeStreamConfiguration(
+            mode: mode, frameRate: currentFrameRate, codec: currentCodec,
+            includeAudio: activeAudioSender != nil, letterbox: newLetterbox)
+
+        do {
+            try await stream.updateConfiguration(config)
+            requestKeyframe()
+            NearaLog.display.info(
+                "Updated mirror letterbox for display \(bundle.displayID, privacy: .public) (\(Int(displaySize.width), privacy: .public)x\(Int(displaySize.height), privacy: .public))"
+            )
+        } catch {
+            NearaLog.display.error(
+                "Failed to update mirror letterbox: \(String(describing: error), privacy: .public)")
+        }
     }
 
     func performStartCapture(
@@ -398,6 +440,7 @@ extension HostSession {
                     output?.setTargetBitRate(bitRate)
                 }
 
+                output.setPaused(isVideoPaused)
                 newOutput = output
 
                 let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)

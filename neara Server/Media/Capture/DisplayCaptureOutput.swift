@@ -75,6 +75,7 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
     private let outputLock = NSLock()
 
     private var stopped = false
+    private var paused = false
     private var configurationSent = false
     private var seqNumber: UInt32 = 0
 
@@ -168,6 +169,12 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
 
     func setTargetBitRate(_ bitsPerSecond: Int) { encoder.setTargetBitRate(bitsPerSecond) }
 
+    func setPaused(_ paused: Bool) {
+        outputLock.lock()
+        self.paused = paused
+        outputLock.unlock()
+    }
+
     func stream(
         _ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
         of type: SCStreamOutputType
@@ -175,7 +182,7 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
         guard type == .screen, sampleBuffer.isValid, sampleBuffer.imageBuffer != nil else { return }
 
         outputLock.lock()
-        let acceptsFrame = !stopped
+        let acceptsFrame = !stopped && !paused
         outputLock.unlock()
 
         guard acceptsFrame, scope.isActive else { return }
