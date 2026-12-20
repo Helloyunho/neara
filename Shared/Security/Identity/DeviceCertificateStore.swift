@@ -42,9 +42,7 @@ enum DeviceCertificateStoreError: Error {
             kSecAttrSynchronizable as String: false,
         ]
 
-        #if os(macOS)
-            attributes[kSecUseDataProtectionKeychain as String] = true
-        #endif
+        KeychainBackend.apply(to: &attributes)
 
         let status = SecItemAdd(attributes as CFDictionary, nil)
 
@@ -64,9 +62,7 @@ enum DeviceCertificateStoreError: Error {
             kSecMatchLimit as String: kSecMatchLimitAll,
         ]
 
-        #if os(macOS)
-            query[kSecUseDataProtectionKeychain as String] = true
-        #endif
+        KeychainBackend.apply(to: &query)
 
         var result: CFTypeRef?
 

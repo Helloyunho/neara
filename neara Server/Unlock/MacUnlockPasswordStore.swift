@@ -24,11 +24,12 @@ enum MacUnlockPasswordStore {
     // MARK: - Private Methods
 
     private static func baseQuery() -> [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: account, kSecAttrSynchronizable as String: false,
-            kSecUseDataProtectionKeychain as String: true,
         ]
+        KeychainBackend.apply(to: &query)
+        return query
     }
 
     // MARK: - Methods

@@ -1,0 +1,9 @@
+{
+  "id" : "57bfaa00-3c03-47d1-a4fe-7f1c6b5d2ee5",
+  "targets" : [
+    {
+      "id" : "6c50b352-6639-4850-a95d-ef305760e62d",
+      "name" : "neara Client"
+    }
+  ]
+}

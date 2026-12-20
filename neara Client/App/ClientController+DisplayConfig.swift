@@ -38,11 +38,11 @@ extension ClientController {
     // MARK: - Methods
 
     var deviceSupportsHDR: Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let screen =
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first(where: {
-                $0.activationState == .foregroundActive
-            })?.screen ?? UIScreen.main
-        return screen.potentialEDRHeadroom > 1.0
+            scenes.first(where: { $0.activationState == .foregroundActive })?.screen
+            ?? scenes.first?.screen
+        return (screen?.potentialEDRHeadroom ?? 1.0) > 1.0
     }
 
     func updateRendererViewSize(_ size: CGSize) {

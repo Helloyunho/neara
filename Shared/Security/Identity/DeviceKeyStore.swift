@@ -41,9 +41,7 @@ enum DeviceKeyStoreError: Error {
             kSecPrivateKeyAttrs as String: privateKeyAttributes,
         ]
 
-        #if os(macOS)
-            attributes[kSecUseDataProtectionKeychain as String] = true
-        #endif
+        KeychainBackend.apply(to: &attributes)
 
         var error: Unmanaged<CFError>?
 
@@ -69,9 +67,7 @@ enum DeviceKeyStoreError: Error {
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
 
-        #if os(macOS)
-            query[kSecUseDataProtectionKeychain as String] = true
-        #endif
+        KeychainBackend.apply(to: &query)
 
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)

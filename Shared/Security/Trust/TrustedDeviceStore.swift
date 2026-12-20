@@ -35,9 +35,7 @@ import Security
             kSecAttrSynchronizable as String: false,
         ]
 
-        #if os(macOS)
-            attributes[kSecUseDataProtectionKeychain as String] = true
-        #endif
+        KeychainBackend.apply(to: &attributes)
 
         return attributes
     }
