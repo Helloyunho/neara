@@ -38,6 +38,23 @@ struct WelcomeWindowView: View {
         }
     }
 
+    private var accessibilityRow: some View {
+        permissionRow(
+            icon: "accessibility", title: "Accessibility",
+            badge: permissionStatus.accessibility ? nil : "Required",
+            subtitle: "Needed for Apple Pencil, trackpad, and touch or keyboard input."
+        ) {
+            if permissionStatus.accessibility {
+                statusBadge(
+                    title: "On", systemImage: "checkmark.circle.fill", color: Color.green)
+            } else {
+                Button("Turn On") { permissionStatus.requestAccessibility() }.buttonStyle(
+                    .borderedProminent
+                ).controlSize(.small).accessibilityLabel("Turn on Accessibility")
+            }
+        }
+    }
+
     private var notificationsRow: some View {
         permissionRow(
             icon: "bell.badge", title: "Notifications", badge: nil,
@@ -136,7 +153,7 @@ struct WelcomeWindowView: View {
     var body: some View {
         VStack(spacing: 20) {
             VStack(spacing: 8) {
-//                NearlingView(mood: .happy, size: 96)
+                //                NearlingView(mood: .happy, size: 96)
 
                 Text("Welcome to neara").font(.title2.weight(.bold)).fontDesign(.rounded)
 
@@ -147,6 +164,7 @@ struct WelcomeWindowView: View {
 
             VStack(spacing: 10) {
                 screenRecordingRow
+                accessibilityRow
                 notificationsRow
                 localNetworkRow
                 launchAtLoginRow

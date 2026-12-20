@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import ApplicationServices
 import CoreGraphics
 import Foundation
 import Observation
@@ -15,16 +16,21 @@ import UserNotifications
     // MARK: - Properties
 
     var screenRecording: Bool
+    var accessibility: Bool
     var notifications: UNAuthorizationStatus = .notDetermined
 
     // MARK: - Initialization
 
-    init() { self.screenRecording = CGPreflightScreenCaptureAccess() }
+    init() {
+        self.screenRecording = CGPreflightScreenCaptureAccess()
+        self.accessibility = AXIsProcessTrusted()
+    }
 
     // MARK: - Methods
 
     func refresh() {
         screenRecording = CGPreflightScreenCaptureAccess()
+        accessibility = AXIsProcessTrusted()
 
         guard Bundle.main.bundleURL.pathExtension == "app" else { return }
 
@@ -42,6 +48,19 @@ import UserNotifications
             let url = URL(
                 string:
                     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func requestAccessibility() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+        accessibility = AXIsProcessTrustedWithOptions(options)
+
+        if !accessibility,
+            let url = URL(
+                string:
+                    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
         {
             NSWorkspace.shared.open(url)
         }

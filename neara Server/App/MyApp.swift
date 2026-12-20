@@ -25,7 +25,11 @@ import SwiftUI
         let onboardingDone = UserDefaults.standard.bool(forKey: "neara.onboarding.v1.done")
 
         if !onboardingDone || !CGPreflightScreenCaptureAccess() {
-            controller.shouldPresentWelcomeWindow = true
+            // Defer until SwiftUI mounts the MenuBarExtra label and its openWindow environment.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(250))
+                self?.controller.shouldPresentWelcomeWindow = true
+            }
         }
     }
 
