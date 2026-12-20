@@ -29,6 +29,10 @@ extension HostController {
         }
     }
 
+    func restoreAllPrivacyCurtains() {
+        for peer in peers.values { peer.session?.privacyCurtain.restore() }
+    }
+
     func handleScreenParametersChanged() {
         guard trustOperationsAvailable else { return }
 

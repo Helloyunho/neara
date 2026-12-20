@@ -178,6 +178,11 @@ struct HostMenuView: View {
                             .buttonStyle(.bordered).controlSize(.small).accessibilityLabel(
                                 "Send file to \(deviceName)")
                     }
+
+                    if peer.session?.isMirroredDisplayDimmed == true {
+                        Button("Restore display") { peer.session?.privacyCurtain.restore() }
+                            .buttonStyle(.bordered).controlSize(.small)
+                    }
                 }
             }
 

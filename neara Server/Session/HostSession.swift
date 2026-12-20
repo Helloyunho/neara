@@ -329,10 +329,12 @@ enum HostSessionError: Error {
     private(set) var isStarted = false
     private(set) var isEnded = false
     var displayBundle: SessionDisplay?
+    let privacyCurtain = DisplayPrivacyCurtain()
 
     /// What the session shows. It is set when the session starts and kept until it ends.
     var displaySource: DisplaySource = .extended
     var mirrorDisplayID: UInt32?
+    var isMirroredDisplayDimmed: Bool { privacyCurtain.isActive }
 
     /// Where the Mac's screen sits in the video, when the picture has bars.
     private(set) var inputLetterbox: CanvasLetterbox?
@@ -426,6 +428,14 @@ enum HostSessionError: Error {
         NearaLog.video.info("Video \(paused ? "paused" : "resumed", privacy: .public) by client")
     }
 
+    func updatePrivacyCurtain(enabled: Bool) {
+        if enabled, displaySource == .mirror, let displayID = displayBundle?.displayID {
+            privacyCurtain.apply(displayID: displayID)
+        } else {
+            privacyCurtain.restore()
+        }
+    }
+
     func applyDisplayConfiguration(_ request: DisplayConfigurationRequest) async throws
         -> DisplayConfigurationApplied
     {
@@ -445,6 +455,7 @@ enum HostSessionError: Error {
             for: request.bitrate, ceiling: hostCeiling)
 
         let wantsHDR = request.supportsHDR ?? false
+        let wantsDimmed = request.dimMirroredDisplay ?? false
         let previous = lifecycleTask
         let work = Task<DisplayConfigurationApplied, Error> { @MainActor in
 
@@ -480,6 +491,8 @@ enum HostSessionError: Error {
                     hostCeiling: hostCeiling, codecCandidates: codecCandidates, wantsHDR: wantsHDR)
             }
 
+            self.updatePrivacyCurtain(enabled: wantsDimmed)
+
             let displays = self.mirrorDisplayList
             self.lastReportedMirrorDisplays = displays
 
@@ -487,7 +500,8 @@ enum HostSessionError: Error {
                 mode: applied.mode, frameRate: applied.frameRate,
                 maximumBitRate: effectiveMaxBitRate, codec: self.currentCodec,
                 source: self.displaySource, mirroredDisplayID: self.mirroredDisplayID,
-                mirrorDisplays: displays, isHDR: self.currentIsHDR)
+                mirrorDisplays: displays, isHDR: self.currentIsHDR,
+                isMirroredDisplayDimmed: self.isMirroredDisplayDimmed)
         }
 
         cancelActiveOperation = { work.cancel() }
@@ -565,7 +579,8 @@ enum HostSessionError: Error {
         return DisplayConfigurationApplied(
             mode: mode, frameRate: currentFrameRate, maximumBitRate: effectiveMaxBitRate,
             codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
-            mirrorDisplays: displays, isHDR: currentIsHDR)
+            mirrorDisplays: displays, isHDR: currentIsHDR,
+            isMirroredDisplayDimmed: isMirroredDisplayDimmed)
     }
 
     func handleScreenParametersChanged(mirrorDisplays: [MirrorDisplay])
@@ -593,7 +608,8 @@ enum HostSessionError: Error {
         return DisplayConfigurationApplied(
             mode: mode, frameRate: currentFrameRate, maximumBitRate: currentMaximumBitRate,
             codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
-            mirrorDisplays: mirrorDisplays, isHDR: currentIsHDR)
+            mirrorDisplays: mirrorDisplays, isHDR: currentIsHDR,
+            isMirroredDisplayDimmed: isMirroredDisplayDimmed)
     }
 
     func end() async {
@@ -606,6 +622,7 @@ enum HostSessionError: Error {
 
         // Synchronously halt outgoing senders, watchdog,
         // incoming touch callbacks, and in-flight startup.
+        privacyCurtain.restore()
         stopInputWatchdog()
         activeVideoSender?.close()
         activeAudioSender?.close()

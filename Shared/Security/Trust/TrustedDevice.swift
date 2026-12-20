@@ -42,6 +42,9 @@ struct DevicePreferences: Codable, Equatable, Sendable {
 
     /// Stream in HDR when both the Mac screen and this device support it.
     var hdrEnabled: Bool = true
+
+    /// Dim the mirrored Mac display while streaming for privacy.
+    var dimMirroredDisplay: Bool = false
 }
 
 extension DevicePreferences {
@@ -58,6 +61,8 @@ extension DevicePreferences {
             try container.decodeIfPresent(DisplaySource.self, forKey: .displaySource) ?? .extended
         mirrorDisplayID = try container.decodeIfPresent(UInt32.self, forKey: .mirrorDisplayID)
         hdrEnabled = try container.decodeIfPresent(Bool.self, forKey: .hdrEnabled) ?? true
+        dimMirroredDisplay =
+            try container.decodeIfPresent(Bool.self, forKey: .dimMirroredDisplay) ?? false
     }
 }
 

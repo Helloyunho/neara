@@ -29,6 +29,10 @@ import SwiftUI
         }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        controller.restoreAllPrivacyCurtains()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 

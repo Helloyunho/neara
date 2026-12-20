@@ -62,6 +62,10 @@ struct SessionSettingsView: View {
                 }
             }
 
+            if controller.currentPeerPreferences.displaySource == .mirror {
+                Toggle("Dim Mac display", isOn: dimMirroredDisplayBinding)
+            }
+
             Picker("Frame rate", selection: frameRateBinding) {
                 ForEach(Self.orderedFrameRates, id: \.self) { rate in
                     Text("\(rate.rawValue) fps").tag(rate)
@@ -235,6 +239,16 @@ struct SessionSettingsView: View {
             get: { controller.currentPeerPreferences.hdrEnabled },
             set: { newValue in
                 controller.updateCurrentPeerPreferences { prefs in prefs.hdrEnabled = newValue }
+            })
+    }
+
+    private var dimMirroredDisplayBinding: Binding<Bool> {
+        Binding(
+            get: { controller.currentPeerPreferences.dimMirroredDisplay },
+            set: { newValue in
+                controller.updateCurrentPeerPreferences { prefs in
+                    prefs.dimMirroredDisplay = newValue
+                }
             })
     }
 

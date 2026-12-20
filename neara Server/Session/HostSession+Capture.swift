@@ -50,6 +50,7 @@ extension HostSession {
     func performDestroyDisplay() async {
         activePlan.display = false
         // Dropping `displayBundle` releases CGVirtualDisplay and HIDVirtualDevice.
+        privacyCurtain.restore()
         displayBundle = nil
         setInputLetterbox(nil)
         setInputDisplayRotation(.degrees0)

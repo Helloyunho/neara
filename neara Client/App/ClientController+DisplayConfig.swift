@@ -95,7 +95,8 @@ extension ClientController {
             pointWidth: points.width, pointHeight: points.height, scale: prefs.displayScale,
             frameRate: prefs.frameRate, bitrate: prefs.bitrate, supportedCodecs: supportedCodecs,
             source: prefs.displaySource, mirrorDisplayID: prefs.mirrorDisplayID,
-            supportsHDR: prefs.hdrEnabled && deviceSupportsHDR)
+            supportsHDR: prefs.hdrEnabled && deviceSupportsHDR,
+            dimMirroredDisplay: prefs.dimMirroredDisplay)
 
         if !force, request == lastRequestedDisplayConfiguration { return }
 
