@@ -78,9 +78,11 @@ import Security
     static func loadDirectory(localRole: DeviceRole, localFingerprint: Data) throws
         -> TrustedDeviceDirectory
     {
+        // macOS's legacy login keychain rejects combining kSecReturnData with
+        // kSecMatchLimitAll (-50 / errSecParam), so list attributes first and
+        // fetch each matching item's data individually.
         var attributes = baseQuery()
         attributes[kSecReturnAttributes as String] = true
-        attributes[kSecReturnData as String] = true
         attributes[kSecMatchLimit as String] = kSecMatchLimitAll
 
         var result: CFTypeRef?
@@ -105,7 +107,18 @@ import Security
                     itemAccount.hasPrefix(prefix)
                 else { continue }
 
-                guard let data = item[kSecValueData as String] as? Data, !data.isEmpty,
+                var dataQuery = baseQuery()
+                dataQuery[kSecAttrAccount as String] = itemAccount
+                dataQuery[kSecReturnData as String] = true
+                dataQuery[kSecMatchLimit as String] = kSecMatchLimitOne
+
+                var dataResult: CFTypeRef?
+                let dataStatus = SecItemCopyMatching(dataQuery as CFDictionary, &dataResult)
+                guard dataStatus == errSecSuccess else {
+                    throw TrustedDeviceError.keychainFailure(dataStatus)
+                }
+
+                guard let data = dataResult as? Data, !data.isEmpty,
                     data.count <= maximumRecordSize
                 else { throw TrustedDeviceError.invalidRecord }
 
