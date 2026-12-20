@@ -67,6 +67,10 @@ struct SessionSettingsView: View {
                     Text("\(rate.rawValue) fps").tag(rate)
                 }
             }
+
+            if controller.deviceSupportsHDR {
+                Toggle("HDR", isOn: hdrBinding)
+            }
         } header: {
             Text("Display")
         } footer: {
@@ -223,6 +227,14 @@ struct SessionSettingsView: View {
             get: { controller.currentPeerPreferences.frameRate },
             set: { newValue in
                 controller.updateCurrentPeerPreferences { prefs in prefs.frameRate = newValue }
+            })
+    }
+
+    private var hdrBinding: Binding<Bool> {
+        Binding(
+            get: { controller.currentPeerPreferences.hdrEnabled },
+            set: { newValue in
+                controller.updateCurrentPeerPreferences { prefs in prefs.hdrEnabled = newValue }
             })
     }
 

@@ -14,7 +14,7 @@ nonisolated enum CapturedFrameTextures {
     case bgra(cvTexture: CVMetalTexture, texture: any MTLTexture)
     case nv12(
         cvTextureY: CVMetalTexture, textureY: any MTLTexture, cvTextureCbCr: CVMetalTexture,
-        textureCbCr: any MTLTexture, isFullRange: Bool)
+        textureCbCr: any MTLTexture, isFullRange: Bool, isHDR: Bool)
 }
 
 nonisolated struct CapturedFrame: @unchecked Sendable {
@@ -101,6 +101,8 @@ nonisolated final class DisplayRenderer: NSObject, @MainActor MTKViewDelegate, @
     let bgraPipelineState: any MTLRenderPipelineState
     let nv12FullPipelineState: any MTLRenderPipelineState
     let nv12VideoPipelineState: any MTLRenderPipelineState
+    let nv12HDRFullPipelineState: any MTLRenderPipelineState
+    let nv12HDRVideoPipelineState: any MTLRenderPipelineState
 
     var textureCache: CVMetalTextureCache?
     var onFramePresented: ((UInt64) -> Void)?
@@ -117,17 +119,25 @@ nonisolated final class DisplayRenderer: NSObject, @MainActor MTKViewDelegate, @
     override init() {
         let library = metalDevice.makeDefaultLibrary()
 
-        func makePipeline(fragmentName: String) -> any MTLRenderPipelineState {
+        func makePipeline(fragmentName: String, pixelFormat: MTLPixelFormat)
+            -> any MTLRenderPipelineState
+        {
             let descriptor = MTLRenderPipelineDescriptor()
             descriptor.vertexFunction = library?.makeFunction(name: "displayVertex")
             descriptor.fragmentFunction = library?.makeFunction(name: fragmentName)
-            descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+            descriptor.colorAttachments[0].pixelFormat = pixelFormat
             return try! metalDevice.makeRenderPipelineState(descriptor: descriptor)
         }
 
-        bgraPipelineState = makePipeline(fragmentName: "displayFragment")
-        nv12FullPipelineState = makePipeline(fragmentName: "displayFragmentNV12Full")
-        nv12VideoPipelineState = makePipeline(fragmentName: "displayFragmentNV12Video")
+        bgraPipelineState = makePipeline(fragmentName: "displayFragment", pixelFormat: .bgra8Unorm)
+        nv12FullPipelineState = makePipeline(
+            fragmentName: "displayFragmentNV12Full", pixelFormat: .bgra8Unorm)
+        nv12VideoPipelineState = makePipeline(
+            fragmentName: "displayFragmentNV12Video", pixelFormat: .bgra8Unorm)
+        nv12HDRFullPipelineState = makePipeline(
+            fragmentName: "displayFragmentNV12BT2020Full", pixelFormat: .bgr10a2Unorm)
+        nv12HDRVideoPipelineState = makePipeline(
+            fragmentName: "displayFragmentNV12BT2020Video", pixelFormat: .bgr10a2Unorm)
 
         let status = CVMetalTextureCacheCreate(nil, nil, metalDevice, nil, &textureCache)
 
@@ -160,6 +170,26 @@ nonisolated final class DisplayRenderer: NSObject, @MainActor MTKViewDelegate, @
     @MainActor func draw(in view: MTKView) {
         guard hasPendingDraw() else { return }
 
+        let drawResult = takeFrameForDrawing()
+        let useHDR: Bool
+        if case .nv12(_, _, _, _, _, let isHDR) = drawResult.frame?.textures {
+            useHDR = isHDR
+        } else {
+            useHDR = false
+        }
+
+        let targetPixelFormat: MTLPixelFormat = useHDR ? .bgr10a2Unorm : .bgra8Unorm
+        if view.colorPixelFormat != targetPixelFormat {
+            view.colorPixelFormat = targetPixelFormat
+            if let metalLayer = view.layer as? CAMetalLayer {
+                metalLayer.wantsExtendedDynamicRangeContent = useHDR
+                metalLayer.colorspace =
+                    useHDR
+                    ? CGColorSpace(name: CGColorSpace.itur_2100_PQ)
+                    : CGColorSpace(name: CGColorSpace.sRGB)
+            }
+        }
+
         guard let drawable = view.currentDrawable,
             let renderPass = view.currentRenderPassDescriptor,
             let commandBuffer = commandQueue?.makeCommandBuffer()
@@ -173,16 +203,20 @@ nonisolated final class DisplayRenderer: NSObject, @MainActor MTKViewDelegate, @
             return
         }
 
-        let drawResult = takeFrameForDrawing()
         if let frame = drawResult.frame {
             switch frame.textures {
             case .bgra(_, let texture):
                 encoder.setRenderPipelineState(bgraPipelineState)
                 encoder.setFragmentTexture(texture, index: 0)
 
-            case .nv12(_, let textureY, _, let textureCbCr, let isFullRange):
-                encoder.setRenderPipelineState(
-                    isFullRange ? nv12FullPipelineState : nv12VideoPipelineState)
+            case .nv12(_, let textureY, _, let textureCbCr, let isFullRange, let isHDR):
+                let pipeline: any MTLRenderPipelineState
+                if isHDR {
+                    pipeline = isFullRange ? nv12HDRFullPipelineState : nv12HDRVideoPipelineState
+                } else {
+                    pipeline = isFullRange ? nv12FullPipelineState : nv12VideoPipelineState
+                }
+                encoder.setRenderPipelineState(pipeline)
                 encoder.setFragmentTexture(textureY, index: 0)
                 encoder.setFragmentTexture(textureCbCr, index: 1)
             }
@@ -285,12 +319,19 @@ nonisolated final class DisplayRenderer: NSObject, @MainActor MTKViewDelegate, @
                 return
             }
 
+            let transfer =
+                CVBufferCopyAttachment(pixelBuffer, kCVImageBufferTransferFunctionKey, nil)
+                as? String
+            let isHDR =
+                is10Bit
+                && transfer == (kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ as String)
+
             updateFrame(
                 .init(
                     pixelBuffer: pixelBuffer,
                     textures: .nv12(
                         cvTextureY: cvTextureY, textureY: textureY, cvTextureCbCr: cvTextureCbCr,
-                        textureCbCr: textureCbCr, isFullRange: isFullRange),
+                        textureCbCr: textureCbCr, isFullRange: isFullRange, isHDR: isHDR),
                     hostTimestamp: hostTimestamp))
 
         case kCVPixelFormatType_32BGRA:

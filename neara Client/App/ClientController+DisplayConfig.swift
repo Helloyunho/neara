@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Foundation
+import UIKit
 import os
 
 extension ClientController {
@@ -35,6 +36,14 @@ extension ClientController {
     }
 
     // MARK: - Methods
+
+    var deviceSupportsHDR: Bool {
+        let screen =
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first(where: {
+                $0.activationState == .foregroundActive
+            })?.screen ?? UIScreen.main
+        return screen.potentialEDRHeadroom > 1.0
+    }
 
     func updateRendererViewSize(_ size: CGSize) {
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else {
@@ -85,7 +94,8 @@ extension ClientController {
         let request = DisplayConfigurationRequest(
             pointWidth: points.width, pointHeight: points.height, scale: prefs.displayScale,
             frameRate: prefs.frameRate, bitrate: prefs.bitrate, supportedCodecs: supportedCodecs,
-            source: prefs.displaySource, mirrorDisplayID: prefs.mirrorDisplayID)
+            source: prefs.displaySource, mirrorDisplayID: prefs.mirrorDisplayID,
+            supportsHDR: prefs.hdrEnabled && deviceSupportsHDR)
 
         if !force, request == lastRequestedDisplayConfiguration { return }
 

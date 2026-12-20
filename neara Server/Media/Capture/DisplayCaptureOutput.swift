@@ -140,6 +140,7 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
     // MARK: - Properties
 
     var codec: VideoCodec { encoder.codec }
+    var isHDR: Bool { encoder.isHDR }
 
     var supportsLongTermReferences: Bool { encoder.supportsLongTermReferences }
 
@@ -147,13 +148,14 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
 
     init(
         scope: SessionWorkScope, width: Int = 1920, height: Int = 1080, frameRate: Int = 30,
-        codec: VideoCodec = .hevc, timebase: CaptureTimebase = CaptureTimebase(),
+        codec: VideoCodec = .hevc, isHDR: Bool = false,
+        timebase: CaptureTimebase = CaptureTimebase(),
         shouldEncodeFrame: @escaping () -> Bool = { true },
         nextEncodeRequest: @escaping () -> VideoEncodeRequest = { VideoEncodeRequest() },
         onEncodedMessage: @escaping (StreamMessage, Int?) -> Void
     ) throws {
         self.encoder = try VideoEncoder(
-            width: width, height: height, frameRate: frameRate, codec: codec)
+            width: width, height: height, frameRate: frameRate, codec: codec, isHDR: isHDR)
         self.scope = scope
         self.timebase = timebase
         self.shouldEncodeFrame = shouldEncodeFrame

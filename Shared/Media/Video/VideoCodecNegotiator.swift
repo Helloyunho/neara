@@ -22,6 +22,13 @@ extension VideoCodec {
         }
     }
 
+    nonisolated var supportsHDR: Bool {
+        switch self {
+        case .hevc10Bit, .hevc42210: return true
+        case .hevc, .h264: return false
+        }
+    }
+
     nonisolated var cmCodecType: CMVideoCodecType {
         switch self {
         case .h264: return kCMVideoCodecType_H264

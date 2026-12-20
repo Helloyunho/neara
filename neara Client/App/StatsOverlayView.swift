@@ -41,7 +41,8 @@ struct StatsOverlayView: View {
 
             if let kbps = stats.receivedKbps {
                 if let codec = stats.appliedCodec {
-                    Text("\(codec.displayName) | \(Int(kbps.rounded())) kbps")
+                    let hdr = stats.appliedIsHDR ? " HDR" : ""
+                    Text("\(codec.displayName)\(hdr) | \(Int(kbps.rounded())) kbps")
                 } else {
                     Text("video \(Int(kbps.rounded())) kbps")
                 }

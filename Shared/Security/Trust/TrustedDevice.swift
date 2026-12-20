@@ -39,10 +39,13 @@ struct DevicePreferences: Codable, Equatable, Sendable {
 
     /// The screen to mirror; the main one when nil.
     var mirrorDisplayID: UInt32?
+
+    /// Stream in HDR when both the Mac screen and this device support it.
+    var hdrEnabled: Bool = true
 }
 
 extension DevicePreferences {
-    // Saved before the display source existed, so it may be missing.
+    // Saved before newer fields existed, so they may be missing.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
@@ -54,6 +57,7 @@ extension DevicePreferences {
         displaySource =
             try container.decodeIfPresent(DisplaySource.self, forKey: .displaySource) ?? .extended
         mirrorDisplayID = try container.decodeIfPresent(UInt32.self, forKey: .mirrorDisplayID)
+        hdrEnabled = try container.decodeIfPresent(Bool.self, forKey: .hdrEnabled) ?? true
     }
 }
 

@@ -56,6 +56,7 @@ final class VideoEncoder {
     // MARK: - Properties
 
     let codec: VideoCodec
+    let isHDR: Bool
 
     /// Whether this encoder accepted long-term references, so recovery
     /// can use `forceLongTermRefresh` instead of a keyframe.
@@ -65,10 +66,13 @@ final class VideoEncoder {
 
     // MARK: - Initialization
 
-    init(width: Int = 1920, height: Int = 1080, frameRate: Int = 30, codec: VideoCodec = .hevc)
-        throws
-    {
+    init(
+        width: Int = 1920, height: Int = 1080, frameRate: Int = 30, codec: VideoCodec = .hevc,
+        isHDR: Bool = false
+    ) throws {
+        let effectiveHDR = isHDR && codec.supportsHDR
         self.codec = codec
+        self.isHDR = effectiveHDR
         guard width > 0, height > 0, frameRate > 0, let width32 = Int32(exactly: width),
             let height32 = Int32(exactly: height)
         else { throw VideoEncoderError.invalidConfiguration }
@@ -129,21 +133,28 @@ final class VideoEncoder {
             "Long-term references: \(ltrStatus == noErr ? "on" : "unsupported", privacy: .public) (\(ltrStatus, privacy: .public))"
         )
 
-        // Best-effort hints: speed over quality + explicit BT.709 color tags.
-        // (Low-latency rate control never holds frames back, so there is
-        // no frame-delay setting to tune.)
+        // Best-effort hints: speed over quality + explicit color tags
+        // (BT.2020 PQ for 10-bit HDR, BT.709 for SDR).
         _ = VTSessionSetProperty(
             createdSession, key: kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality,
             value: kCFBooleanTrue)
+        let primaries =
+            effectiveHDR
+            ? kCVImageBufferColorPrimaries_ITU_R_2020
+            : kCVImageBufferColorPrimaries_ITU_R_709_2
+        let transfer =
+            effectiveHDR
+            ? kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ
+            : kCVImageBufferTransferFunction_ITU_R_709_2
+        let matrix =
+            effectiveHDR
+            ? kCVImageBufferYCbCrMatrix_ITU_R_2020 : kCVImageBufferYCbCrMatrix_ITU_R_709_2
         _ = VTSessionSetProperty(
-            createdSession, key: kVTCompressionPropertyKey_ColorPrimaries,
-            value: kCVImageBufferColorPrimaries_ITU_R_709_2)
+            createdSession, key: kVTCompressionPropertyKey_ColorPrimaries, value: primaries)
         _ = VTSessionSetProperty(
-            createdSession, key: kVTCompressionPropertyKey_TransferFunction,
-            value: kCVImageBufferTransferFunction_ITU_R_709_2)
+            createdSession, key: kVTCompressionPropertyKey_TransferFunction, value: transfer)
         _ = VTSessionSetProperty(
-            createdSession, key: kVTCompressionPropertyKey_YCbCrMatrix,
-            value: kCVImageBufferYCbCrMatrix_ITU_R_709_2)
+            createdSession, key: kVTCompressionPropertyKey_YCbCrMatrix, value: matrix)
 
         let prepareStatus = VTCompressionSessionPrepareToEncodeFrames(createdSession)
 

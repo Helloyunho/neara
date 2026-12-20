@@ -240,6 +240,7 @@ import os
     @Published private(set) var appliedDisplayMode: DisplayMode?
     @Published private(set) var appliedFrameRate: FrameRatePreference?
     @Published private(set) var appliedCodec: VideoCodec?
+    @Published private(set) var appliedIsHDR = false
     @Published private(set) var transportLabel: String?
 
     var context: SessionContext { scope.context }
@@ -348,6 +349,8 @@ import os
         if appliedFrameRate != applied.frameRate { appliedFrameRate = applied.frameRate }
 
         if appliedCodec != applied.codec { appliedCodec = applied.codec }
+        let isHDR = applied.isHDR ?? false
+        if appliedIsHDR != isHDR { appliedIsHDR = isHDR }
     }
 
     func close() {

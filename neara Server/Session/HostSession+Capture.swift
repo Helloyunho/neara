@@ -5,6 +5,7 @@
 //  Created by Helloyunho on 12/4/26.
 //
 
+import AppKit
 import CoreGraphics
 import CoreMedia
 import CoreVideo
@@ -150,7 +151,7 @@ extension HostSession {
 
         let config = makeStreamConfiguration(
             mode: mode, frameRate: currentFrameRate, codec: currentCodec, includeAudio: true,
-            letterbox: inputLetterbox)
+            letterbox: inputLetterbox, isHDR: currentIsHDR)
 
         do {
             try await stream.updateConfiguration(config)
@@ -214,19 +215,34 @@ extension HostSession {
         return (max(16, rawWidth & ~15), max(16, rawHeight & ~15))
     }
 
+    static func displaySupportsHDR(_ displayID: CGDirectDisplayID) -> Bool {
+        guard
+            let screen = NSScreen.screens.first(where: {
+                ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?
+                    .uint32Value == displayID
+            })
+        else { return false }
+        return screen.maximumPotentialExtendedDynamicRangeColorComponentValue > 1.0
+    }
+
     func makeStreamConfiguration(
         mode: DisplayMode, frameRate: FrameRatePreference, codec: VideoCodec, includeAudio: Bool,
-        letterbox: CanvasLetterbox?
+        letterbox: CanvasLetterbox?, isHDR: Bool
     ) -> SCStreamConfiguration {
         let captureSize = Self.captureDimensions(for: mode, codec: codec)
-        let config = SCStreamConfiguration()
+        let config: SCStreamConfiguration
+        if isHDR {
+            config = SCStreamConfiguration(preset: .captureHDRStreamCanonicalDisplay)
+        } else {
+            config = SCStreamConfiguration()
+            config.pixelFormat = Self.capturePixelFormat(for: codec)
+        }
         config.width = captureSize.width
         config.height = captureSize.height
         if let letterbox {
             let canvas = CGSize(width: captureSize.width, height: captureSize.height)
             config.destinationRect = letterbox.pixelRect(in: canvas)
         }
-        config.pixelFormat = Self.capturePixelFormat(for: codec)
         config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(frameRate.rawValue))
         config.queueDepth = frameRate == .fps120 ? 4 : 3
         config.showsCursor = true
@@ -256,7 +272,7 @@ extension HostSession {
         setInputLetterbox(newLetterbox)
         let config = makeStreamConfiguration(
             mode: mode, frameRate: currentFrameRate, codec: currentCodec,
-            includeAudio: activeAudioSender != nil, letterbox: newLetterbox)
+            includeAudio: activeAudioSender != nil, letterbox: newLetterbox, isHDR: currentIsHDR)
 
         do {
             try await stream.updateConfiguration(config)
@@ -273,7 +289,7 @@ extension HostSession {
     func performStartCapture(
         mode: DisplayMode, frameRate: FrameRatePreference, includeAudio: Bool,
         bitratePreference: BitratePreference, hostCeiling: Int,
-        codecCandidates: [VideoCodec] = VideoCodec.preferredOrder
+        codecCandidates: [VideoCodec] = VideoCodec.preferredOrder, wantsHDR: Bool = false
     ) async throws {
         guard !isEnded, scope.isActive, let displayBundle else {
             throw HostSessionError.invalidState
@@ -341,49 +357,12 @@ extension HostSession {
 
                 let filter = SCContentFilter(display: targetDisplay, excludingWindows: [])
 
-                let preferredCodec = codecCandidates.first ?? .hevc
-                let captureSize = Self.captureDimensions(for: mode, codec: preferredCodec)
-
-                let configuration = SCStreamConfiguration()
-
-                configuration.width = captureSize.width
-                configuration.height = captureSize.height
-
                 let rotation = DisplayRotation(degrees: CGDisplayRotation(displayID))
                 setInputDisplayRotation(rotation)
                 if rotation != .degrees0 {
                     NearaLog.display.info(
                         "Display \(displayID, privacy: .public) rotated \(rotation.rawValue, privacy: .public) deg; pre-rotating HID touch"
                     )
-                }
-
-                if source == .mirror {
-                    // The Mac's screen is fitted into the iPad's shape with bars.
-                    let canvas = CGSize(width: captureSize.width, height: captureSize.height)
-                    let letterbox = CanvasLetterbox(
-                        display: CGSize(width: targetDisplay.width, height: targetDisplay.height),
-                        canvas: canvas)
-
-                    configuration.destinationRect = letterbox.pixelRect(in: canvas)
-                    setInputLetterbox(letterbox)
-                } else {
-                    setInputLetterbox(nil)
-                }
-                configuration.pixelFormat = Self.capturePixelFormat(for: preferredCodec)
-
-                configuration.minimumFrameInterval = CMTime(
-                    value: 1, timescale: CMTimeScale(frameRate.rawValue))
-
-                configuration.queueDepth = frameRate == .fps120 ? 4 : 3
-                configuration.showsCursor = true
-
-                if audioSender != nil {
-                    configuration.capturesAudio = true
-                    configuration.sampleRate = 48000
-                    configuration.channelCount = 2
-                    configuration.excludesCurrentProcessAudio = true
-                } else {
-                    configuration.capturesAudio = false
                 }
 
                 let timebase: CaptureTimebase
@@ -406,16 +385,18 @@ extension HostSession {
 
                 let codecsToTry =
                     codecCandidates.isEmpty ? VideoCodec.preferredOrder : codecCandidates
+                let displayHDR = Self.displaySupportsHDR(displayID)
                 var createdOutput: DisplayCaptureOutput?
                 var lastEncoderError: Error?
 
                 for candidateCodec in codecsToTry {
                     let size = Self.captureDimensions(for: mode, codec: candidateCodec)
+                    let candidateHDR = wantsHDR && displayHDR && candidateCodec.supportsHDR
                     do {
                         createdOutput = try DisplayCaptureOutput(
                             scope: scope, width: size.width, height: size.height,
                             frameRate: frameRate.keyframeInterval, codec: candidateCodec,
-                            timebase: timebase,
+                            isHDR: candidateHDR, timebase: timebase,
                             shouldEncodeFrame: { sender.shouldEncodeFrame() },
                             nextEncodeRequest: { sender.nextEncodeRequest() },
                             onEncodedMessage: { message, token in
@@ -433,6 +414,23 @@ extension HostSession {
                 guard let output = createdOutput else {
                     throw lastEncoderError ?? VideoEncoderError.invalidConfiguration
                 }
+
+                let captureSize = Self.captureDimensions(for: mode, codec: output.codec)
+                let letterbox: CanvasLetterbox?
+                if source == .mirror {
+                    // The Mac's screen is fitted into the iPad's shape with bars.
+                    let canvas = CGSize(width: captureSize.width, height: captureSize.height)
+                    letterbox = CanvasLetterbox(
+                        display: CGSize(width: targetDisplay.width, height: targetDisplay.height),
+                        canvas: canvas)
+                } else {
+                    letterbox = nil
+                }
+                setInputLetterbox(letterbox)
+
+                let configuration = makeStreamConfiguration(
+                    mode: mode, frameRate: frameRate, codec: output.codec,
+                    includeAudio: audioSender != nil, letterbox: letterbox, isHDR: output.isHDR)
 
                 sender.setSupportsLongTermReferences(output.supportsLongTermReferences)
 
@@ -499,6 +497,7 @@ extension HostSession {
 
                 captureOutput = output
                 currentCodec = output.codec
+                currentIsHDR = output.isHDR
                 audioCaptureOutput = newAudioOutput
                 captureStream = stream
                 activePlan.audio = (newAudioOutput != nil)
@@ -506,7 +505,8 @@ extension HostSession {
                 captureTask = nil
 
                 NearaLog.video.info(
-                    "Capture started (codec=\(output.codec.displayName, privacy: .public))")
+                    "Capture started (codec=\(output.codec.displayName, privacy: .public) hdr=\(output.isHDR, privacy: .public))"
+                )
                 return nil
 
             } catch {

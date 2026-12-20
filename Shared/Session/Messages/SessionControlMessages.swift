@@ -141,16 +141,20 @@ struct DisplayConfigurationRequest: Codable, Equatable, Sendable {
     /// Which of the Mac's screens to mirror; the main one when absent or gone.
     let mirrorDisplayID: UInt32?
 
+    /// Whether the client wants HDR output when the Mac screen supports it.
+    let supportsHDR: Bool?
+
     // MARK: - Initialization
 
     init(
         version: UInt8 = Self.currentVersion, pointWidth: UInt16, pointHeight: UInt16,
         scale: DisplayScale, frameRate: FrameRatePreference, bitrate: BitratePreference,
         supportedCodecs: [VideoCodec]? = nil, source: DisplaySource? = nil,
-        mirrorDisplayID: UInt32? = nil
+        mirrorDisplayID: UInt32? = nil, supportsHDR: Bool? = nil
     ) {
         self.source = source
         self.mirrorDisplayID = mirrorDisplayID
+        self.supportsHDR = supportsHDR
         self.version = version
         self.pointWidth = pointWidth
         self.pointHeight = pointHeight
@@ -222,16 +226,21 @@ struct DisplayConfigurationApplied: Codable, Equatable, Sendable {
     let mirroredDisplayID: UInt32?
     let mirrorDisplays: [MirrorDisplay]?
 
+    /// Whether the active video stream is encoded in BT.2020 PQ HDR.
+    let isHDR: Bool?
+
     // MARK: - Initialization
 
     init(
         version: UInt8 = Self.currentVersion, mode: DisplayMode, frameRate: FrameRatePreference,
         maximumBitRate: Int, codec: VideoCodec? = nil, source: DisplaySource? = nil,
-        mirroredDisplayID: UInt32? = nil, mirrorDisplays: [MirrorDisplay]? = nil
+        mirroredDisplayID: UInt32? = nil, mirrorDisplays: [MirrorDisplay]? = nil,
+        isHDR: Bool? = nil
     ) {
         self.source = source
         self.mirroredDisplayID = mirroredDisplayID
         self.mirrorDisplays = mirrorDisplays
+        self.isHDR = isHDR
         self.version = version
         self.mode = mode
         self.frameRate = frameRate

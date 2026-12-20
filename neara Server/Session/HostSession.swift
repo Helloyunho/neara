@@ -137,7 +137,8 @@ enum HostSessionError: Error {
 
     private func performInitialStart(
         candidates: [(mode: DisplayMode, frameRate: FrameRatePreference)],
-        bitratePreference: BitratePreference, hostCeiling: Int, codecCandidates: [VideoCodec]
+        bitratePreference: BitratePreference, hostCeiling: Int, codecCandidates: [VideoCodec],
+        wantsHDR: Bool
     ) async throws -> (mode: DisplayMode, frameRate: FrameRatePreference) {
         guard !isEnded, scope.isActive else { throw HostSessionError.sessionEnded }
 
@@ -194,7 +195,7 @@ enum HostSessionError: Error {
                 try await performStartCapture(
                     mode: candidate.mode, frameRate: candidate.frameRate,
                     includeAudio: targetPlan.audio, bitratePreference: bitratePreference,
-                    hostCeiling: hostCeiling, codecCandidates: codecCandidates)
+                    hostCeiling: hostCeiling, codecCandidates: codecCandidates, wantsHDR: wantsHDR)
 
                 record(candidate, bitratePreference: bitratePreference, hostCeiling: hostCeiling)
                 isStarted = true
@@ -218,7 +219,8 @@ enum HostSessionError: Error {
 
     private func performReconfigure(
         candidates: [(mode: DisplayMode, frameRate: FrameRatePreference)],
-        bitratePreference: BitratePreference, hostCeiling: Int, codecCandidates: [VideoCodec]
+        bitratePreference: BitratePreference, hostCeiling: Int, codecCandidates: [VideoCodec],
+        wantsHDR: Bool
     ) async throws -> (mode: DisplayMode, frameRate: FrameRatePreference) {
         guard !isEnded, scope.isActive, isStarted, let bundle = displayBundle else {
             throw HostSessionError.invalidState
@@ -238,7 +240,7 @@ enum HostSessionError: Error {
                 try await performStartCapture(
                     mode: candidate.mode, frameRate: candidate.frameRate,
                     includeAudio: includeAudio, bitratePreference: bitratePreference,
-                    hostCeiling: hostCeiling, codecCandidates: codecCandidates)
+                    hostCeiling: hostCeiling, codecCandidates: codecCandidates, wantsHDR: wantsHDR)
 
                 record(candidate, bitratePreference: bitratePreference, hostCeiling: hostCeiling)
 
@@ -317,6 +319,8 @@ enum HostSessionError: Error {
     private(set) var currentDisplayMode: DisplayMode?
     private(set) var currentFrameRate: FrameRatePreference = .fps60
     var currentCodec: VideoCodec = .hevc
+    var currentIsHDR = false
+    var clientRequestsHDR = false
 
     private(set) var currentBitratePreference: BitratePreference = .auto
 
@@ -440,6 +444,7 @@ enum HostSessionError: Error {
         let effectiveMaxBitRate = BitratePolicy.effectiveMaximumBitRate(
             for: request.bitrate, ceiling: hostCeiling)
 
+        let wantsHDR = request.supportsHDR ?? false
         let previous = lifecycleTask
         let work = Task<DisplayConfigurationApplied, Error> { @MainActor in
 
@@ -450,12 +455,14 @@ enum HostSessionError: Error {
             let applied: (mode: DisplayMode, frameRate: FrameRatePreference)
 
             if !self.isStarted {
+                self.clientRequestsHDR = wantsHDR
                 applied = try await self.performInitialStart(
                     candidates: candidates, bitratePreference: request.bitrate,
-                    hostCeiling: hostCeiling, codecCandidates: codecCandidates)
+                    hostCeiling: hostCeiling, codecCandidates: codecCandidates, wantsHDR: wantsHDR)
             } else if let first = candidates.first, self.currentDisplayMode == first.mode,
                 self.currentFrameRate == first.frameRate,
-                codecCandidates.contains(self.currentCodec)
+                codecCandidates.contains(self.currentCodec),
+                self.clientRequestsHDR == wantsHDR
             {
                 if self.currentBitratePreference != request.bitrate
                     || self.currentMaximumBitRate != effectiveMaxBitRate
@@ -467,9 +474,10 @@ enum HostSessionError: Error {
 
                 applied = first
             } else {
+                self.clientRequestsHDR = wantsHDR
                 applied = try await self.performReconfigure(
                     candidates: candidates, bitratePreference: request.bitrate,
-                    hostCeiling: hostCeiling, codecCandidates: codecCandidates)
+                    hostCeiling: hostCeiling, codecCandidates: codecCandidates, wantsHDR: wantsHDR)
             }
 
             let displays = self.mirrorDisplayList
@@ -479,7 +487,7 @@ enum HostSessionError: Error {
                 mode: applied.mode, frameRate: applied.frameRate,
                 maximumBitRate: effectiveMaxBitRate, codec: self.currentCodec,
                 source: self.displaySource, mirroredDisplayID: self.mirroredDisplayID,
-                mirrorDisplays: displays)
+                mirrorDisplays: displays, isHDR: self.currentIsHDR)
         }
 
         cancelActiveOperation = { work.cancel() }
@@ -557,7 +565,7 @@ enum HostSessionError: Error {
         return DisplayConfigurationApplied(
             mode: mode, frameRate: currentFrameRate, maximumBitRate: effectiveMaxBitRate,
             codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
-            mirrorDisplays: displays)
+            mirrorDisplays: displays, isHDR: currentIsHDR)
     }
 
     func handleScreenParametersChanged(mirrorDisplays: [MirrorDisplay])
@@ -585,7 +593,7 @@ enum HostSessionError: Error {
         return DisplayConfigurationApplied(
             mode: mode, frameRate: currentFrameRate, maximumBitRate: currentMaximumBitRate,
             codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
-            mirrorDisplays: mirrorDisplays)
+            mirrorDisplays: mirrorDisplays, isHDR: currentIsHDR)
     }
 
     func end() async {
