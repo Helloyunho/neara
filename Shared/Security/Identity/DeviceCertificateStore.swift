@@ -34,6 +34,29 @@ enum DeviceCertificateStoreError: Error {
     }
 
     private static func save(_ certificate: SecCertificate, role: DeviceRole) throws {
+        #if os(macOS)
+            if !KeychainBackend.usesDataProtectionKeychain {
+                let der = SecCertificateCopyData(certificate) as Data
+                let query: [String: Any] = [
+                    kSecClass as String: kSecClassGenericPassword,
+                    kSecAttrService as String: label(for: role),
+                    kSecAttrAccount as String: role == .host ? "host" : "client",
+                    kSecAttrSynchronizable as String: false,
+                ]
+                var attributes = query
+                attributes[kSecValueData as String] = der
+                var status = SecItemAdd(attributes as CFDictionary, nil)
+                if status == errSecDuplicateItem {
+                    status = SecItemUpdate(
+                        query as CFDictionary, [kSecValueData as String: der] as CFDictionary)
+                }
+                guard status == errSecSuccess else {
+                    throw DeviceCertificateStoreError.storageFailed(status)
+                }
+                return
+            }
+        #endif
+
         var attributes: [String: Any] = [
             kSecClass as String: kSecClassCertificate,
             kSecValueRef as String: certificate,
@@ -54,6 +77,29 @@ enum DeviceCertificateStoreError: Error {
     // MARK: - Methods
 
     static func load(role: DeviceRole) throws -> SecCertificate? {
+        #if os(macOS)
+            if !KeychainBackend.usesDataProtectionKeychain {
+                let query: [String: Any] = [
+                    kSecClass as String: kSecClassGenericPassword,
+                    kSecAttrService as String: label(for: role),
+                    kSecAttrAccount as String: role == .host ? "host" : "client",
+                    kSecAttrSynchronizable as String: false,
+                    kSecReturnData as String: true,
+                    kSecMatchLimit as String: kSecMatchLimitOne,
+                ]
+                var result: CFTypeRef?
+                let status = SecItemCopyMatching(query as CFDictionary, &result)
+                if status == errSecItemNotFound { return nil }
+                guard status == errSecSuccess else {
+                    throw DeviceCertificateStoreError.lookupFailed(status)
+                }
+                guard let data = result as? Data,
+                    let certificate = SecCertificateCreateWithData(nil, data as CFData)
+                else { throw DeviceCertificateStoreError.invalidCertificateReference }
+                return certificate
+            }
+        #endif
+
         var query: [String: Any] = [
             kSecClass as String: kSecClassCertificate,
             kSecAttrLabel as String: label(for: role),

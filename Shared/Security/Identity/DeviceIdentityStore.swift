@@ -108,7 +108,7 @@ enum DeviceIdentityStoreError: Error {
             throw IdentityContinuityError.orphanedTrust
         }
 
-        guard privateKey == nil, certificate == nil else {
+        guard certificate == nil else {
             throw IdentityContinuityError.incompleteIdentity
         }
 
