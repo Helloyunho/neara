@@ -27,7 +27,11 @@ extension HostController {
             session.stopAudioImmediately()
         }
 
-        if !newCapabilities.contains(.fileTransfer) { peer.fileReceiver.cancelAll() }
+        if !newCapabilities.contains(.fileTransfer) {
+            peer.fileReceiver.cancelAll()
+            peer.fileSender?.close()
+            peer.fileSender = nil
+        }
 
         try peer.sessionAuthorizer.updateActiveCapabilities(newCapabilities, on: connectionID)
 

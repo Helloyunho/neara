@@ -105,6 +105,7 @@ struct HostPeerRouter: Equatable, Sendable {
 
     var sessionAuthorizer = SessionAuthorizer()
     var session: HostSession?
+    var fileSender: HostFileSender?
 
     var pendingSessionBaseCapabilities: SessionCapabilities?
     var pendingSessionExtraCapabilities: SessionCapabilities?

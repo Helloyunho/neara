@@ -91,6 +91,8 @@ extension ClientController {
 
         case .fileStatus: sessionFileSender?.handle(try FileStatus.deserialize(message.payload))
 
+        case .hostFileOffer, .hostFileChunk, .hostFileCancel: try receiveHostFileMessage(message)
+
         case .macUnlockStatus: try acceptMacUnlockStatus(message.payload)
 
         case .macUnlockChallenge: try acceptMacUnlockChallenge(message.payload)
@@ -99,6 +101,38 @@ extension ClientController {
 
         default: throw SessionAuthorizationError.invalidMessageDirection
         }
+    }
+
+    private func receiveHostFileMessage(_ message: StreamMessage) throws {
+        guard let context = sessionResources.context, let receiver = sessionFileReceiver else {
+            throw SessionAuthorizationError.invalidState
+        }
+
+        let status: FileStatus?
+
+        switch message.type {
+        case .hostFileOffer:
+            status = receiver.receive(try FileOffer.deserialize(message.payload))
+
+        case .hostFileChunk:
+            guard let chunk = FileChunk.deserialize(message.payload) else {
+                throw SessionAuthorizationError.invalidMessage
+            }
+
+            status = receiver.receive(chunk)
+
+        case .hostFileCancel:
+            receiver.cancel(try FileCancel.deserialize(message.payload).transferID)
+            status = nil
+
+        default: throw SessionAuthorizationError.invalidMessage
+        }
+
+        guard let status else { return }
+
+        try sendSessionMessage(
+            .control(.clientFileStatus, payload: try status.serialize()),
+            connectionID: context.connectionID, sessionID: context.sessionID)
     }
 
     private func startGrantHandshakeTimeout(context: SessionContext) {

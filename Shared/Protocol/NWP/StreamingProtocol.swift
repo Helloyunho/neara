@@ -52,6 +52,10 @@ nonisolated enum MessageType: UInt8, Sendable {
     case fileChunk = 0x38
     case fileCancel = 0x39
     case videoPause = 0x3A
+    case hostFileOffer = 0x3B
+    case clientFileStatus = 0x3C
+    case hostFileChunk = 0x3D
+    case hostFileCancel = 0x3E
 }
 
 nonisolated struct MessageFlags: OptionSet, Sendable {

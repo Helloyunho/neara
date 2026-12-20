@@ -106,6 +106,8 @@ extension HostController {
 
         peer.sessionAuthorizer.invalidate()
         peer.fileReceiver.cancelAll()
+        peer.fileSender?.close()
+        peer.fileSender = nil
         endPeerSession(peer)
         peer.sessionResources.endAll()
 

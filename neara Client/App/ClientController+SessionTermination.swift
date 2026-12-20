@@ -188,6 +188,7 @@ extension ClientController {
 
             if grant.grantedCapabilities.contains(.fileTransfer) {
                 try startFileSender(scope: scope)
+                try startFileReceiver(scope: scope)
             }
 
             try startSessionActivity(scope: scope)

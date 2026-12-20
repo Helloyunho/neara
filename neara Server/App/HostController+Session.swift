@@ -238,6 +238,8 @@ extension HostController {
 
         case .fileOffer, .fileChunk, .fileCancel: try receiveFileMessage(message, for: peer)
 
+        case .clientFileStatus: try receiveClientFileStatus(message.payload, for: peer)
+
         case .videoPause:
             guard message.payload.count == 1, let byte = message.payload.first, byte <= 1 else {
                 throw SessionAuthorizationError.invalidMessage

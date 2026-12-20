@@ -83,9 +83,26 @@ import Testing
     }
 
     @Test func fileMessagesTravelOnTheControlLane() {
-        for type in [MessageType.fileOffer, .fileStatus, .fileChunk, .fileCancel] {
+        for type in [
+            MessageType.fileOffer, .fileStatus, .fileChunk, .fileCancel, .hostFileOffer,
+            .clientFileStatus, .hostFileChunk, .hostFileCancel,
+        ] {
             #expect(MessageLane(type) == .control)
         }
+    }
+
+    @Test func hostToClientFileMessagesEnforceDirection() throws {
+        for type in [MessageType.hostFileOffer, .hostFileChunk, .hostFileCancel] {
+            let policy = try #require(SessionMessagePolicy.policy(for: type))
+
+            #expect(policy.senderRole == .host)
+            #expect(policy.requiredCapability == .fileTransfer)
+        }
+
+        let status = try #require(SessionMessagePolicy.policy(for: .clientFileStatus))
+
+        #expect(status.senderRole == .client)
+        #expect(status.requiredCapability == .fileTransfer)
     }
 }
 

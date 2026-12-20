@@ -128,6 +128,7 @@ import os
     var sessionClipboard: ClientClipboard?
     var sessionActivity: SessionActivityController?
     var sessionFileSender: ClientFileSender?
+    var sessionFileReceiver: ClientFileReceiver?
     let gameControllers = GameControllerMonitor()
     /// Why the microphone permission was last handed back; shown in session settings.
     var microphoneFailure: MicrophoneError?

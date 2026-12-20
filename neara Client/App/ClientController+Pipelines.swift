@@ -140,8 +140,10 @@ extension ClientController {
 
         if caps.contains(.fileTransfer) {
             if sessionFileSender == nil { try startFileSender(scope: scope) }
+            if sessionFileReceiver == nil { try startFileReceiver(scope: scope) }
         } else {
             stopFileSender()
+            stopFileReceiver()
         }
     }
 
@@ -372,6 +374,31 @@ extension ClientController {
     func stopFileSender() {
         sessionFileSender?.close()
         sessionFileSender = nil
+    }
+
+    func startFileReceiver(scope: SessionWorkScope) throws {
+        let context = scope.context
+        let receiver = ClientFileReceiver()
+
+        let adopted = sessionResources.adopt(receiver, scope: scope) { [weak self] receiver in
+            receiver.close()
+
+            if self?.sessionFileReceiver === receiver { self?.sessionFileReceiver = nil }
+        }
+
+        guard adopted else { throw SessionWorkError.inactiveSession }
+
+        try scope.checkActive()
+
+        sessionFileReceiver = receiver
+
+        NearaLog.session.info(
+            "File receiver started: \(context.sessionID.uuidString, privacy: .public)")
+    }
+
+    func stopFileReceiver() {
+        sessionFileReceiver?.close()
+        sessionFileReceiver = nil
     }
 
     func stopClipboardSync() {

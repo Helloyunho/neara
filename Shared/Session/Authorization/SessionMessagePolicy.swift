@@ -194,6 +194,27 @@ extension SessionMessagePolicy {
                 senderRole: .client, requiredCapability: .videoStreaming, minimumPayloadSize: 1,
                 maximumPayloadSize: 1)
 
+        case .hostFileOffer:
+            return Self(
+                senderRole: .host, requiredCapability: .fileTransfer,
+                maximumPayloadSize: FileOffer.maximumPayloadSize)
+
+        case .clientFileStatus:
+            return Self(
+                senderRole: .client, requiredCapability: .fileTransfer,
+                maximumPayloadSize: FileStatus.maximumPayloadSize)
+
+        case .hostFileChunk:
+            return Self(
+                senderRole: .host, requiredCapability: .fileTransfer,
+                minimumPayloadSize: FileChunk.headerSize + 1,
+                maximumPayloadSize: FileChunk.maximumPayloadSize)
+
+        case .hostFileCancel:
+            return Self(
+                senderRole: .host, requiredCapability: .fileTransfer,
+                maximumPayloadSize: FileCancel.maximumPayloadSize)
+
         default: return nil
         }
     }

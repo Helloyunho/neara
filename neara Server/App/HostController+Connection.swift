@@ -146,7 +146,7 @@ extension HostController {
                 .displayConfigurationRequest, .displayConfigurationApplied, .macUnlockStatus,
                 .macUnlockChallengeRequest, .macUnlockChallenge, .macUnlockProof, .macUnlockResult,
                 .clientClipboard, .hostClipboard, .fileOffer, .fileStatus, .fileChunk, .fileCancel,
-                .videoPause:
+                .videoPause, .hostFileOffer, .clientFileStatus, .hostFileChunk, .hostFileCancel:
 
                 try receiveSessionMessage(message, for: peer)
 

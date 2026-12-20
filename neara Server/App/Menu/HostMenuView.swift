@@ -13,7 +13,7 @@ struct HostMenuView: View {
 
     private var statusHeader: some View {
         HStack(spacing: 8) {
-//            NearlingView(mood: controller.status.nearlingMood, size: 34)
+            //            NearlingView(mood: controller.status.nearlingMood, size: 34)
 
             Text(controller.status.title).font(.headline).fontDesign(.rounded).foregroundStyle(
                 statusAccentColor
@@ -118,32 +118,96 @@ struct HostMenuView: View {
 
     // MARK: - Private Methods
 
+    private func pickFilesToSend(to peer: HostPeer) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = String(localized: "Send")
+
+        NSApp.activate(ignoringOtherApps: true)
+        if panel.runModal() == .OK, !panel.urls.isEmpty {
+            controller.sendFiles(panel.urls, to: peer)
+        }
+    }
+
+    private func fileTransferStatusText(for item: HostFileSender.Item) -> String {
+        switch item.phase {
+        case .done: return String(localized: "Sent")
+        case .waiting: return String(localized: "Waiting")
+        case .sending:
+            return ByteCountFormatter.string(
+                fromByteCount: Int64(item.acknowledged), countStyle: .file)
+        case .failed(.tooLarge): return String(localized: "Too big")
+        case .failed(.busy): return String(localized: "Busy")
+        case .failed(.unreadable): return String(localized: "Can't read")
+        case .failed(.failed): return String(localized: "Failed")
+        }
+    }
+
     private func activeSessionRow(for peer: HostPeer) -> some View {
         let deviceName = sessionDeviceName(for: peer)
+        let canSendFiles = peer.activeGrant?.grantedCapabilities.contains(.fileTransfer) == true
 
-        return HStack(alignment: .top, spacing: 8) {
-//            NearlingView(mood: .happy, size: 24).padding(.top, 2)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(deviceName).font(.subheadline.weight(.semibold)).lineLimit(1)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(deviceName).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if let modeSummary = peer.appliedModeSummary {
+                        Text(modeSummary).font(.caption).foregroundStyle(.secondary).fixedSize(
+                            horizontal: false, vertical: true)
+                    }
 
-                if let modeSummary = peer.appliedModeSummary {
-                    Text(modeSummary).font(.caption).foregroundStyle(.secondary).fixedSize(
-                        horizontal: false, vertical: true)
+                    if let capabilities = peer.activeGrant?.grantedCapabilities {
+                        capabilityIconsRow(for: capabilities)
+                    }
                 }
 
-                if let capabilities = peer.activeGrant?.grantedCapabilities {
-                    capabilityIconsRow(for: capabilities)
+                Spacer(minLength: 4)
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    Button("End") {
+                        controller.endAuthorizedSession(connectionID: peer.connectionID)
+                    }
+                    .buttonStyle(.bordered).controlSize(.small).accessibilityLabel(
+                        "End session for \(deviceName)")
+
+                    if canSendFiles {
+                        Button("Send file...") { pickFilesToSend(to: peer) }
+                            .buttonStyle(.bordered).controlSize(.small).accessibilityLabel(
+                                "Send file to \(deviceName)")
+                    }
                 }
             }
 
-            Spacer(minLength: 4)
-
-            Button("End") { controller.endAuthorizedSession(connectionID: peer.connectionID) }
-                .buttonStyle(.bordered).controlSize(.small).accessibilityLabel(
-                    "End session for \(deviceName)")
-        }.padding(8).background(
-            .quaternary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            if let sender = peer.fileSender, !sender.items.isEmpty {
+                Divider()
+                ForEach(sender.items.suffix(3)) { item in
+                    HStack(spacing: 6) {
+                        Text(item.name).font(.caption).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(fileTransferStatusText(for: item)).font(.caption2).foregroundStyle(
+                            .secondary)
+                        if !item.isFinished {
+                            Button {
+                                sender.cancel(item.id)
+                            } label: {
+                                Image(systemName: "xmark.circle.fill").font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(8)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .dropDestination(for: URL.self) { urls, _ in
+            guard canSendFiles else { return false }
+            controller.sendFiles(urls, to: peer)
+            return true
+        }
     }
 
     private func capabilityIconsRow(for capabilities: SessionCapabilities) -> some View {
@@ -219,7 +283,9 @@ struct HostMenuView: View {
             }.disabled(!controller.canStartPairing && !controller.isPairingActive)
 
             SettingsLink { Text("Settings...") }.simultaneousGesture(
-                TapGesture().onEnded { Task { @MainActor in NSApp.activate(ignoringOtherApps: true) } })
+                TapGesture().onEnded {
+                    Task { @MainActor in NSApp.activate(ignoringOtherApps: true) }
+                })
 
             Button("Welcome...") {
                 openWindow(id: "welcome")

@@ -118,7 +118,8 @@ struct SessionView: View {
             VStack(spacing: 0) {
                 if showTrackpadOverlay, !isLaptopPosture {
                     trackpad.frame(maxWidth: 420).frame(height: 210).padding(.horizontal, 8)
-                        .padding(.bottom, 8).transition(.move(edge: .bottom).combined(with: .opacity))
+                        .padding(.bottom, 8).transition(
+                            .move(edge: .bottom).combined(with: .opacity))
                 }
 
                 if !isLaptopPosture, let keyboard = onScreenKeyboard {
@@ -190,8 +191,12 @@ struct SessionView: View {
         .animation(.spring(duration: 0.3, bounce: 0.15), value: showOverlayModifierBar)
         .animation(.spring(duration: 0.3, bounce: 0.15), value: showTrackpadOverlay)
         .overlay(alignment: .top) {
-            if let sender = controller.sessionFileSender, !sender.items.isEmpty {
-                FileTransferOverlay(sender: sender).padding(.top, 14)
+            let hasOutgoing = controller.sessionFileSender?.items.isEmpty == false
+            let hasIncoming = controller.sessionFileReceiver?.items.isEmpty == false
+            if hasOutgoing || hasIncoming {
+                FileTransferOverlay(
+                    sender: controller.sessionFileSender, receiver: controller.sessionFileReceiver
+                ).padding(.top, 14)
             }
         }
         .fileImporter(
@@ -533,7 +538,11 @@ struct SessionView: View {
                 modifierRow(isOverlay: false)
             }
         }.ignoresSafeArea(edges: modifierBarMode == .overlay ? .all : [.top, .horizontal])
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { containerSize = $0 }
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: {
+                containerSize = $0
+            }
             .background(Color.black.ignoresSafeArea())
             .onHingeChange { _, new in hingeStatus = new.hinge?.status }
             .background {

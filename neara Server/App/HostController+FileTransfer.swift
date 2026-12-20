@@ -42,4 +42,39 @@ extension HostController {
             .control(.fileStatus, payload: try status.serialize()),
             connectionID: peer.connectionID, sessionID: grant.sessionID)
     }
+
+    /// Sends one or more local files from the Mac to a connected iPad.
+    func sendFiles(_ urls: [URL], to peer: HostPeer) {
+        guard !urls.isEmpty, let grant = peer.activeGrant,
+            grant.grantedCapabilities.contains(.fileTransfer)
+        else { return }
+
+        let sender: HostFileSender
+        if let existing = peer.fileSender {
+            sender = existing
+        } else {
+            let connectionID = peer.connectionID
+            let sessionID = grant.sessionID
+            let created = HostFileSender { [weak self, weak peer] type, payload in
+                guard let self, let peer, self.peers[connectionID] === peer,
+                    peer.activeGrant?.sessionID == sessionID
+                else { return false }
+
+                do {
+                    try self.sendSessionMessage(
+                        .control(type, payload: payload), connectionID: connectionID,
+                        sessionID: sessionID)
+                    return true
+                } catch { return false }
+            }
+            peer.fileSender = created
+            sender = created
+        }
+
+        sender.add(urls)
+    }
+
+    func receiveClientFileStatus(_ payload: Data, for peer: HostPeer) throws {
+        peer.fileSender?.handle(try FileStatus.deserialize(payload))
+    }
 }
