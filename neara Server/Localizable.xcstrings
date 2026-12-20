@@ -372,7 +372,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "암호 변경…"
+            "value" : "암호 변경..."
           }
         }
       }
@@ -384,7 +384,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "neara 메뉴 아이콘에서 ‘새 기기 페어링…’을 선택하여 기기를 페어링하세요."
+            "value" : "neara 메뉴 아이콘에서 ‘새 기기 페어링...’을 선택하여 기기를 페어링하세요."
           }
         }
       }
@@ -632,7 +632,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "%@와 페어링 마무리 중…"
+            "value" : "%@와 페어링 마무리 중..."
           }
         }
       }
@@ -668,7 +668,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "기기 삭제…"
+            "value" : "기기 삭제..."
           }
         }
       }
@@ -727,7 +727,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "드라이버 설치…"
+            "value" : "드라이버 설치..."
           }
         }
       }
@@ -1129,7 +1129,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "새 기기 페어링…"
+            "value" : "새 기기 페어링..."
           }
         }
       }
@@ -1177,7 +1177,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "페어링 중…"
+            "value" : "페어링 중..."
           }
         }
       }
@@ -1219,7 +1219,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "페어링 코드 준비 중…"
+            "value" : "페어링 코드 준비 중..."
           }
         }
       }
@@ -1278,7 +1278,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "드라이버 제거…"
+            "value" : "드라이버 제거..."
           }
         }
       }
@@ -1398,7 +1398,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "설정…"
+            "value" : "설정..."
           }
         }
       }
@@ -1469,7 +1469,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "시작 중…"
+            "value" : "시작 중..."
           }
         }
       }
@@ -1936,7 +1936,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "드라이버 업데이트…"
+            "value" : "드라이버 업데이트..."
           }
         }
       }
@@ -2043,7 +2043,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "시작하기…"
+            "value" : "시작하기..."
           }
         }
       }

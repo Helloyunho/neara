@@ -18,11 +18,11 @@ import AppKit
     /// tools skip it; such copies never leave the Mac.
     private static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
 
-    /// Called with new text. Set by whoever sends it to the iPad.
-    var onChange: ((String) -> Void)?
-
     private var lastChangeCount = NSPasteboard.general.changeCount
     private var pollTask: Task<Void, Never>?
+
+    /// Called with new text. Set by whoever sends it to the iPad.
+    var onChange: ((String) -> Void)?
 
     // MARK: - Initialization
 

@@ -33,6 +33,28 @@ struct DevicePreferences: Codable, Equatable, Sendable {
     var bitrate: BitratePreference
     var audioEnabled: Bool
     var showTouchCursor: Bool
+
+    /// Takes effect the next time a session starts.
+    var displaySource: DisplaySource = .extended
+
+    /// The screen to mirror; the main one when nil.
+    var mirrorDisplayID: UInt32?
+}
+
+extension DevicePreferences {
+    // Saved before the display source existed, so it may be missing.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        displayScale = try container.decode(DisplayScale.self, forKey: .displayScale)
+        frameRate = try container.decode(FrameRatePreference.self, forKey: .frameRate)
+        bitrate = try container.decode(BitratePreference.self, forKey: .bitrate)
+        audioEnabled = try container.decode(Bool.self, forKey: .audioEnabled)
+        showTouchCursor = try container.decode(Bool.self, forKey: .showTouchCursor)
+        displaySource =
+            try container.decodeIfPresent(DisplaySource.self, forKey: .displaySource) ?? .extended
+        mirrorDisplayID = try container.decodeIfPresent(UInt32.self, forKey: .mirrorDisplayID)
+    }
 }
 
 struct TrustedDevice: Codable, Equatable, Sendable {

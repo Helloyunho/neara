@@ -5,6 +5,7 @@
 //  Created by Helloyunho on 12/1/26.
 //
 
+import AppKit
 import CoreGraphics
 import CoreHID
 import CoreMedia
@@ -124,6 +125,7 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
 
     var identityState: IdentityInitializationState = .idle
     var unlockIdentityRetryObserver: NSObjectProtocol?
+    var screenParametersObserver: NSObjectProtocol?
 
     var trustedDeviceDirectory = TrustedDeviceDirectory()
 
@@ -198,6 +200,12 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
 
         permissionPromptNotifier.onAnswer = { [weak self] requestID, connectionID, answer in
             self?.resolveApproval(id: requestID, connectionID: connectionID, answer: answer)
+        }
+
+        screenParametersObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.handleScreenParametersChanged() }
         }
 
         NearaLog.app.info("HostController created: \(self.instanceID.uuidString, privacy: .public)")

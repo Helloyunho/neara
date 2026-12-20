@@ -29,6 +29,28 @@ extension HostController {
         }
     }
 
+    func handleScreenParametersChanged() {
+        guard trustOperationsAvailable else { return }
+
+        let displays = SessionDisplay.mirrorableDisplays()
+
+        for peer in activeSessionPeers {
+            guard peer.isVerified, let grant = peer.activeGrant, let session = peer.session,
+                session.context.connectionID == peer.connectionID,
+                session.context.sessionID == grant.sessionID,
+                let applied = session.handleScreenParametersChanged(mirrorDisplays: displays)
+            else { continue }
+
+            do {
+                try sendDisplayConfigurationApplied(applied, for: peer, sessionID: grant.sessionID)
+            } catch {
+                NearaLog.display.error(
+                    "Failed to notify client of display list change: \(String(describing: error), privacy: .public)"
+                )
+            }
+        }
+    }
+
     func receiveDisplayConfigurationRequest(_ payload: Data, for peer: HostPeer) throws {
         let connectionID = peer.connectionID
 

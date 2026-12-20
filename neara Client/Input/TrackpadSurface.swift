@@ -126,19 +126,20 @@ struct TrackpadSurface: View {
 
     var body: some View {
         TrackpadGestureView(
-            cursor: cursor, sender: sender, screenSize: screenSize, onShortcut: onShortcut)
-            .background(
-                Color.white.opacity(0.3), in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(
-                    Color.white.opacity(0.14), lineWidth: 1)
-            }
-            .overlay {
-                Image(systemName: "cursorarrow.motionlines").font(.system(size: 28))
-                    .foregroundStyle(.white.opacity(0.18)).allowsHitTesting(false)
-            }
-            .opacity(sender?.isActive == true ? 1 : 0.4).accessibilityLabel("Trackpad")
+            cursor: cursor, sender: sender, screenSize: screenSize, onShortcut: onShortcut
+        )
+        .background(
+            Color.white.opacity(0.3), in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(
+                Color.white.opacity(0.14), lineWidth: 1)
+        }
+        .overlay {
+            Image(systemName: "cursorarrow.motionlines").font(.system(size: 28))
+                .foregroundStyle(.white.opacity(0.18)).allowsHitTesting(false)
+        }
+        .opacity(sender?.isActive == true ? 1 : 0.4).accessibilityLabel("Trackpad")
     }
 }
 
@@ -260,7 +261,8 @@ private final class TrackpadUIView: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
-        guard gesture.state == .changed, let shortcut = TrackpadShortcut.zoom(forScale: gesture.scale)
+        guard gesture.state == .changed,
+            let shortcut = TrackpadShortcut.zoom(forScale: gesture.scale)
         else { return }
 
         // Every step is one zoom press, so a long pinch keeps zooming.
@@ -298,7 +300,8 @@ private final class TrackpadUIView: UIView, UIGestureRecognizerDelegate {
     ) -> Bool {
         // The drag gesture has to run alongside the pan that moves the pointer.
         gestureRecognizer is UILongPressGestureRecognizer
-            || other is UILongPressGestureRecognizer || gestureRecognizer is UIPinchGestureRecognizer
+            || other is UILongPressGestureRecognizer
+            || gestureRecognizer is UIPinchGestureRecognizer
             || other is UIPinchGestureRecognizer
     }
 }

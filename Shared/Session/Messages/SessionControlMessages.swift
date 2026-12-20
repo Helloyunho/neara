@@ -134,13 +134,23 @@ struct DisplayConfigurationRequest: Codable, Equatable, Sendable {
     let bitrate: BitratePreference
     let supportedCodecs: [VideoCodec]?
 
+    /// What the session shows. Absent from older iPads, which always get a
+    /// display of their own.
+    let source: DisplaySource?
+
+    /// Which of the Mac's screens to mirror; the main one when absent or gone.
+    let mirrorDisplayID: UInt32?
+
     // MARK: - Initialization
 
     init(
         version: UInt8 = Self.currentVersion, pointWidth: UInt16, pointHeight: UInt16,
         scale: DisplayScale, frameRate: FrameRatePreference, bitrate: BitratePreference,
-        supportedCodecs: [VideoCodec]? = nil
+        supportedCodecs: [VideoCodec]? = nil, source: DisplaySource? = nil,
+        mirrorDisplayID: UInt32? = nil
     ) {
+        self.source = source
+        self.mirrorDisplayID = mirrorDisplayID
         self.version = version
         self.pointWidth = pointWidth
         self.pointHeight = pointHeight
@@ -205,12 +215,23 @@ struct DisplayConfigurationApplied: Codable, Equatable, Sendable {
     let maximumBitRate: Int
     let codec: VideoCodec?
 
+    /// What the Mac is actually showing; a session keeps the source it started with.
+    let source: DisplaySource?
+
+    /// The screen being mirrored, and the ones that could be.
+    let mirroredDisplayID: UInt32?
+    let mirrorDisplays: [MirrorDisplay]?
+
     // MARK: - Initialization
 
     init(
         version: UInt8 = Self.currentVersion, mode: DisplayMode, frameRate: FrameRatePreference,
-        maximumBitRate: Int, codec: VideoCodec? = nil
+        maximumBitRate: Int, codec: VideoCodec? = nil, source: DisplaySource? = nil,
+        mirroredDisplayID: UInt32? = nil, mirrorDisplays: [MirrorDisplay]? = nil
     ) {
+        self.source = source
+        self.mirroredDisplayID = mirroredDisplayID
+        self.mirrorDisplays = mirrorDisplays
         self.version = version
         self.mode = mode
         self.frameRate = frameRate
@@ -235,9 +256,9 @@ struct DisplayConfigurationApplied: Codable, Equatable, Sendable {
             throw SessionAuthorizationError.unsupportedVersion
         }
 
-        guard mode.pixelWidth > 0, mode.pixelHeight > 0, maximumBitRate > 0 else {
-            throw SessionAuthorizationError.invalidMessage
-        }
+        guard mode.pixelWidth > 0, mode.pixelHeight > 0, maximumBitRate > 0,
+            (mirrorDisplays?.count ?? 0) <= MirrorDisplay.maximumCount
+        else { throw SessionAuthorizationError.invalidMessage }
     }
 
     func serialize() throws -> Data {

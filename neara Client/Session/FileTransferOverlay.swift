@@ -50,7 +50,9 @@ struct FileTransferOverlay: View {
             Spacer(minLength: 8)
 
             if !item.isFinished {
-                Button { sender.cancel(item.id) } label: {
+                Button {
+                    sender.cancel(item.id)
+                } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.7))
                 }.buttonStyle(.plain).accessibilityLabel("Cancel sending")
             }

@@ -37,8 +37,10 @@ struct SessionLiveActivity: Widget {
 
                     Text(status(context.state)).font(.caption).foregroundStyle(.secondary)
 
-                    Text(context.attributes.startedAt, style: .timer).font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    Text(context.attributes.startedAt, style: .timer).font(
+                        .caption.monospacedDigit()
+                    )
+                    .foregroundStyle(.secondary)
                 }
 
                 Spacer()
@@ -61,7 +63,8 @@ struct SessionLiveActivity: Widget {
 
                         Spacer()
 
-                        Text(context.attributes.startedAt, style: .timer).font(.caption.monospacedDigit())
+                        Text(context.attributes.startedAt, style: .timer).font(
+                            .caption.monospacedDigit())
                     }
                 }
             } compactLeading: {

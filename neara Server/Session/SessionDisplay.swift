@@ -1,17 +1,20 @@
 //
-//  VirtualDisplayBundle.swift
+//  SessionDisplay.swift
 //  neara Server
 //
 //  Created by Helloyunho on 12/4/26.
 //
 
+import AppKit
 import ColorSync
 import CoreGraphics
 import CoreHID
 import Foundation
 import os
 
-@MainActor final class VirtualDisplayBundle {
+/// What a session captures and points its touches at: a virtual display made
+/// for the iPad, or the Mac's own main display.
+@MainActor final class SessionDisplay {
     // MARK: - Private Methods
 
     /// Applies `mode` and `frameRate` to a `CGVirtualDisplay`.
@@ -59,9 +62,37 @@ import os
         )
     }
 
+    /// A touchscreen that macOS ties to `displayID`, so touches land on it.
+    private static func makeTouchDevice(displayID: CGDirectDisplayID) async throws -> (
+        HIDVirtualDevice?, TouchscreenDelegate
+    ) {
+        guard let uuid = CGDisplayCreateUUIDFromDisplayID(displayID) else {
+            NearaLog.display.error("UUID unavailable")
+            throw HostSessionError.displayUUIDUnavailable
+        }
+
+        let displayUUID = CFUUIDCreateString(nil, uuid.takeRetainedValue()) as String
+
+        NearaLog.display.info("Display UUID: \(displayUUID, privacy: .public)")
+
+        let delegate = TouchscreenDelegate()
+        let device = HIDVirtualDevice(
+            properties: .init(
+                descriptor: TouchscreenDescriptor.hidDescriptor, vendorID: 0x1337,
+                productID: 0x0001, product: "Neara Touchscreen", manufacturer: "Neara",
+                extraProperties: ["displayUUID": displayUUID as NSString]))
+
+        await device?.activate(delegate: delegate)
+
+        return (device, delegate)
+    }
+
     // MARK: - Properties
 
-    let display: CGVirtualDisplay
+    /// Only an extended session owns a virtual display.
+    let display: CGVirtualDisplay?
+    let displayID: CGDirectDisplayID
+    let source: DisplaySource
 
     let touchDevice: HIDVirtualDevice?
     let delegate: TouchscreenDelegate
@@ -74,10 +105,13 @@ import os
     // MARK: - Initialization
 
     init(
-        display: CGVirtualDisplay, touchDevice: HIDVirtualDevice?, delegate: TouchscreenDelegate,
-        generation: UUID = UUID(), mode: DisplayMode, frameRate: FrameRatePreference = .fps60
+        display: CGVirtualDisplay?, displayID: CGDirectDisplayID, source: DisplaySource,
+        touchDevice: HIDVirtualDevice?, delegate: TouchscreenDelegate, generation: UUID = UUID(),
+        mode: DisplayMode, frameRate: FrameRatePreference = .fps60
     ) {
         self.display = display
+        self.displayID = displayID
+        self.source = source
         self.touchDevice = touchDevice
         self.delegate = delegate
         self.generation = generation
@@ -146,7 +180,7 @@ import os
     static func create(
         name: String = "neara", serial: UInt32? = nil, mode: DisplayMode,
         frameRate: FrameRatePreference = .fps60
-    ) async throws -> VirtualDisplayBundle {
+    ) async throws -> SessionDisplay {
         let serial = serial ?? VirtualDisplaySerial.nextUnassigned()
 
         let displayDescriptor = CGVirtualDisplayDescriptor()
@@ -182,33 +216,55 @@ import os
 
         await selectMode(displayID: display.displayID, mode: mode)
 
-        guard let uuid = CGDisplayCreateUUIDFromDisplayID(display.displayID) else {
-            NearaLog.display.error("UUID unavailable")
-            throw HostSessionError.displayUUIDUnavailable
-        }
+        let (touchDevice, delegate) = try await Self.makeTouchDevice(displayID: display.displayID)
 
-        let displayUUID = CFUUIDCreateString(nil, uuid.takeRetainedValue()) as String
+        return SessionDisplay(
+            display: display, displayID: display.displayID, source: .extended,
+            touchDevice: touchDevice, delegate: delegate, mode: mode, frameRate: frameRate)
+    }
 
-        NearaLog.display.info("Display UUID: \(displayUUID, privacy: .public)")
+    /// The Mac's main display, left exactly as it is. `mode` only sizes the
+    /// picture that is sent; it doesn't change the screen.
+    static func createMirror(
+        displayID requested: UInt32?, mode: DisplayMode, frameRate: FrameRatePreference
+    ) async throws -> SessionDisplay {
+        let displayID =
+            mirrorableDisplays().contains(where: { $0.id == requested })
+            ? requested ?? CGMainDisplayID() : CGMainDisplayID()
+        let (touchDevice, delegate) = try await makeTouchDevice(displayID: displayID)
 
-        let delegate = TouchscreenDelegate()
-        let newDevice = HIDVirtualDevice(
-            properties: .init(
-                descriptor: TouchscreenDescriptor.hidDescriptor, vendorID: 0x1337,
-                productID: 0x0001, product: "Neara Touchscreen", manufacturer: "Neara",
-                extraProperties: ["displayUUID": displayUUID as NSString]))
+        return SessionDisplay(
+            display: nil, displayID: displayID, source: .mirror, touchDevice: touchDevice,
+            delegate: delegate, mode: mode, frameRate: frameRate)
+    }
 
-        await newDevice?.activate(delegate: delegate)
+    /// The Mac's screens a session can mirror: not the virtual ones neara makes for iPads.
+    static func mirrorableDisplays() -> [MirrorDisplay] {
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
 
-        return VirtualDisplayBundle(
-            display: display, touchDevice: newDevice, delegate: delegate, mode: mode,
-            frameRate: frameRate)
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetOnlineDisplayList(count, &ids, &count) == .success else { return [] }
+
+        let names = Dictionary(
+            NSScreen.screens.compactMap { screen in
+                (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
+                    .map { ($0.uint32Value, screen.localizedName) }
+            }, uniquingKeysWith: { first, _ in first })
+
+        return ids.prefix(Int(count)).filter { CGDisplayVendorNumber($0) != 0x1337 }
+            .prefix(MirrorDisplay.maximumCount).map {
+                MirrorDisplay(
+                    id: $0, name: names[$0] ?? "Display", isMain: CGDisplayIsMain($0) != 0)
+            }
     }
 
     func apply(mode: DisplayMode, frameRate: FrameRatePreference = .fps60) async throws {
-        try Self.applySettings(to: display, mode: mode, frameRate: frameRate)
+        if let display {
+            try Self.applySettings(to: display, mode: mode, frameRate: frameRate)
 
-        await Self.selectMode(displayID: display.displayID, mode: mode)
+            await Self.selectMode(displayID: display.displayID, mode: mode)
+        }
 
         self.mode = mode
         self.frameRate = frameRate

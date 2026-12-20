@@ -324,7 +324,15 @@ enum HostSessionError: Error {
 
     private(set) var isStarted = false
     private(set) var isEnded = false
-    var displayBundle: VirtualDisplayBundle?
+    var displayBundle: SessionDisplay?
+
+    /// What the session shows. It is set when the session starts and kept until it ends.
+    var displaySource: DisplaySource = .extended
+    var mirrorDisplayID: UInt32?
+
+    /// Where the Mac's screen sits in the video, when the picture has bars.
+    private(set) var inputLetterbox: CanvasLetterbox?
+    private var lastReportedMirrorDisplays: [MirrorDisplay]?
 
     var touchDevice: HIDVirtualDevice? { displayBundle?.touchDevice }
 
@@ -387,10 +395,30 @@ enum HostSessionError: Error {
 
     static func virtualDisplayName(for deviceName: String) -> String { "neara - \(deviceName)" }
 
+    var mirroredDisplayID: UInt32? { displaySource == .mirror ? displayBundle?.displayID : nil }
+
+    var mirrorDisplayList: [MirrorDisplay]? {
+        displaySource == .mirror ? SessionDisplay.mirrorableDisplays() : nil
+    }
+
+    func setInputLetterbox(_ letterbox: CanvasLetterbox?) {
+        inputLetterbox = letterbox
+        touchReceiver.letterbox = letterbox
+    }
+
+    func setInputDisplayRotation(_ rotation: DisplayRotation) {
+        touchReceiver.displayRotation = rotation
+    }
+
     func applyDisplayConfiguration(_ request: DisplayConfigurationRequest) async throws
         -> DisplayConfigurationApplied
     {
         guard !isEnded else { throw HostSessionError.sessionEnded }
+
+        if !isStarted {
+            displaySource = request.source ?? .extended
+            mirrorDisplayID = request.mirrorDisplayID
+        }
 
         let candidates = try Self.configurationCandidates(for: request)
         let codecCandidates = VideoCodecNegotiator.negotiatedCandidates(
@@ -432,9 +460,14 @@ enum HostSessionError: Error {
                     hostCeiling: hostCeiling, codecCandidates: codecCandidates)
             }
 
+            let displays = self.mirrorDisplayList
+            self.lastReportedMirrorDisplays = displays
+
             return DisplayConfigurationApplied(
                 mode: applied.mode, frameRate: applied.frameRate,
-                maximumBitRate: effectiveMaxBitRate, codec: self.currentCodec)
+                maximumBitRate: effectiveMaxBitRate, codec: self.currentCodec,
+                source: self.displaySource, mirroredDisplayID: self.mirroredDisplayID,
+                mirrorDisplays: displays)
         }
 
         cancelActiveOperation = { work.cancel() }
@@ -506,9 +539,37 @@ enum HostSessionError: Error {
             currentMaximumBitRate = effectiveMaxBitRate
         }
 
+        let displays = mirrorDisplayList
+        lastReportedMirrorDisplays = displays
+
         return DisplayConfigurationApplied(
             mode: mode, frameRate: currentFrameRate, maximumBitRate: effectiveMaxBitRate,
-            codec: currentCodec)
+            codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
+            mirrorDisplays: displays)
+    }
+
+    func handleScreenParametersChanged(mirrorDisplays: [MirrorDisplay])
+        -> DisplayConfigurationApplied?
+    {
+        guard !isEnded, isStarted, scope.isActive, let mode = currentDisplayMode else { return nil }
+
+        cachedStylusDisplayBounds = nil
+        if let bundle = displayBundle {
+            setInputDisplayRotation(DisplayRotation(degrees: CGDisplayRotation(bundle.displayID)))
+        }
+
+        guard displaySource == .mirror, lastReportedMirrorDisplays != mirrorDisplays else {
+            return nil
+        }
+
+        lastReportedMirrorDisplays = mirrorDisplays
+        NearaLog.display.info(
+            "Mirror display list changed (\(mirrorDisplays.count, privacy: .public) displays)")
+
+        return DisplayConfigurationApplied(
+            mode: mode, frameRate: currentFrameRate, maximumBitRate: currentMaximumBitRate,
+            codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
+            mirrorDisplays: mirrorDisplays)
     }
 
     func end() async {

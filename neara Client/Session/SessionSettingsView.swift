@@ -49,6 +49,19 @@ struct SessionSettingsView: View {
                 }
             }
 
+            Picker("Screen", selection: displaySourceBinding) {
+                Text("Extended display").tag(DisplaySource.extended)
+                Text("Mirror Mac screen").tag(DisplaySource.mirror)
+            }
+
+            if let displays = controller.appliedDisplayConfiguration?.mirrorDisplays,
+                displays.count > 1, controller.currentPeerPreferences.displaySource == .mirror
+            {
+                Picker("Mac display", selection: mirrorDisplayBinding) {
+                    ForEach(displays) { display in Text(display.name).tag(display.id) }
+                }
+            }
+
             Picker("Frame rate", selection: frameRateBinding) {
                 ForEach(Self.orderedFrameRates, id: \.self) { rate in
                     Text("\(rate.rawValue) fps").tag(rate)
@@ -182,6 +195,26 @@ struct SessionSettingsView: View {
             get: { controller.currentPeerPreferences.displayScale },
             set: { newValue in
                 controller.updateCurrentPeerPreferences { prefs in prefs.displayScale = newValue }
+            })
+    }
+
+    private var displaySourceBinding: Binding<DisplaySource> {
+        Binding(
+            get: { controller.currentPeerPreferences.displaySource },
+            set: { newValue in
+                controller.updateCurrentPeerPreferences { prefs in prefs.displaySource = newValue }
+            })
+    }
+
+    private var mirrorDisplayBinding: Binding<UInt32> {
+        Binding(
+            get: {
+                controller.appliedDisplayConfiguration?.mirroredDisplayID
+                    ?? controller.currentPeerPreferences.mirrorDisplayID ?? 0
+            },
+            set: { newValue in
+                controller.updateCurrentPeerPreferences { prefs in prefs.mirrorDisplayID = newValue
+                }
             })
     }
 

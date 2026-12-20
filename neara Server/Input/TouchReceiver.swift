@@ -15,6 +15,11 @@ import Foundation
     var hasActiveContacts: Bool { !state.activeContacts.isEmpty }
     var onReport: ((Data) -> Void)?
 
+    /// Set when the picture has bars, so touches on it land on the right spot of the screen.
+    var letterbox: CanvasLetterbox?
+    /// Clockwise rotation of the target display, used to invert macOS's HID touch rotation.
+    var displayRotation: DisplayRotation = .degrees0
+
     @discardableResult func receive(_ data: Data) -> Bool {
         guard let message = StreamMessage.deserialize(data) else { return false }
 
@@ -36,7 +41,15 @@ import Foundation
             suppressedIDs.formIntersection(stillTouching)
         }
 
-        let filteredContacts = input.contacts.filter { !suppressedIDs.contains($0.id) }
+        let filteredContacts = input.contacts.filter { !suppressedIDs.contains($0.id) }.map {
+            var point = letterbox?.displayCoordinate(x: $0.x, y: $0.y) ?? (x: $0.x, y: $0.y)
+            if displayRotation != .degrees0 {
+                point = displayRotation.panelCoordinate(x: point.x, y: point.y)
+            }
+
+            return NormalizedTouchContact(
+                id: $0.id, x: point.x, y: point.y, isTouching: $0.isTouching)
+        }
         let previousActiveCount = state.activeContacts.count
         let nextTouching = filteredContacts.filter(\.isTouching)
 

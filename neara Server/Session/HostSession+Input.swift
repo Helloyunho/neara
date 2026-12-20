@@ -15,7 +15,7 @@ import os
 extension HostSession {
     // MARK: - Private Methods
 
-    private func activePointerDisplayBundle() throws -> VirtualDisplayBundle? {
+    private func activePointerDisplayBundle() throws -> SessionDisplay? {
         if (!isStarted || isStarting) && !isEnded && grant.grantedCapabilities.contains(.touchInput)
             && remoteTouchAdmission == nil && !touchDispatchFailed
         {
@@ -35,12 +35,12 @@ extension HostSession {
         if let cached = cachedStylusDisplayBounds, cached.displayID == displayID,
             cached.updatedAt.duration(to: now) < .seconds(1)
         {
-            return cached.bounds
+            return inputLetterbox?.canvasBounds(forDisplay: cached.bounds) ?? cached.bounds
         }
 
         let bounds = CGDisplayBounds(displayID)
         cachedStylusDisplayBounds = (displayID, bounds, now)
-        return bounds
+        return inputLetterbox?.canvasBounds(forDisplay: bounds) ?? bounds
     }
 
     // MARK: - Methods
@@ -52,7 +52,7 @@ extension HostSession {
                 throw SessionAuthorizationError.invalidMessage
             }
         } else {
-            let bounds = stylusDisplayBounds(for: bundle.display.displayID)
+            let bounds = stylusDisplayBounds(for: bundle.displayID)
             guard touchFallbackReceiver.receive(message, displayBounds: bounds) else {
                 throw SessionAuthorizationError.invalidMessage
             }
@@ -61,7 +61,7 @@ extension HostSession {
 
     func handleStylusInput(_ message: StreamMessage) throws {
         guard let bundle = try activePointerDisplayBundle() else { return }
-        let bounds = stylusDisplayBounds(for: bundle.display.displayID)
+        let bounds = stylusDisplayBounds(for: bundle.displayID)
         guard stylusReceiver.receive(message, displayBounds: bounds) else {
             throw SessionAuthorizationError.invalidMessage
         }
@@ -69,7 +69,7 @@ extension HostSession {
 
     func handleMouseInput(_ message: StreamMessage) throws {
         guard let bundle = try activePointerDisplayBundle() else { return }
-        let bounds = stylusDisplayBounds(for: bundle.display.displayID)
+        let bounds = stylusDisplayBounds(for: bundle.displayID)
         guard mouseReceiver.receive(message, displayBounds: bounds) else {
             throw SessionAuthorizationError.invalidMessage
         }
@@ -206,7 +206,7 @@ extension HostSession {
         NearaLog.input.warning("Watchdog: no client messages for 2s; releasing remote input")
 
         touchReceiver.releaseAll()
-        let bounds = displayBundle.map { CGDisplayBounds($0.display.displayID) } ?? .zero
+        let bounds = displayBundle.map { CGDisplayBounds($0.displayID) } ?? .zero
         touchFallbackReceiver.release(displayBounds: bounds)
         stylusReceiver.release(displayBounds: bounds)
         mouseReceiver.release(displayBounds: bounds)
@@ -250,7 +250,7 @@ extension HostSession {
         }
 
         touchDispatchFailed = false
-        let bounds = CGDisplayBounds(bundle.display.displayID)
+        let bounds = CGDisplayBounds(bundle.displayID)
         touchReceiver.onReport = nil
         touchReceiver.releaseAll()
         touchFallbackReceiver.onEvents = nil
@@ -311,7 +311,7 @@ extension HostSession {
 
         guard remoteTouchAdmission === admission, touchCleanupTask == nil else { return }
 
-        let bounds = displayBundle.map { CGDisplayBounds($0.display.displayID) } ?? .zero
+        let bounds = displayBundle.map { CGDisplayBounds($0.displayID) } ?? .zero
         touchFallbackReceiver.release(displayBounds: bounds)
         touchFallbackReceiver.onEvents = nil
         stylusReceiver.release(displayBounds: bounds)

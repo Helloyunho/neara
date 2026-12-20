@@ -84,7 +84,8 @@ extension ClientController {
         let supportedCodecs = VideoCodecCapabilities.supportedDecodeCodecs()
         let request = DisplayConfigurationRequest(
             pointWidth: points.width, pointHeight: points.height, scale: prefs.displayScale,
-            frameRate: prefs.frameRate, bitrate: prefs.bitrate, supportedCodecs: supportedCodecs)
+            frameRate: prefs.frameRate, bitrate: prefs.bitrate, supportedCodecs: supportedCodecs,
+            source: prefs.displaySource, mirrorDisplayID: prefs.mirrorDisplayID)
 
         if !force, request == lastRequestedDisplayConfiguration { return }
 
@@ -117,21 +118,46 @@ extension ClientController {
         let oldPreferences = device.preferences
         mutate(&device.preferences)
 
-        guard device.preferences != oldPreferences else { return }
+        let screenChanged =
+            appliedDisplayConfiguration?.showsDifferentScreen(than: device.preferences) == true
 
-        do {
-            let localFP = try localFingerprint()
+        guard device.preferences != oldPreferences || screenChanged else { return }
 
-            try TrustedDeviceStore.save(device, localRole: .client, localFingerprint: localFP)
+        if device.preferences != oldPreferences {
+            do {
+                let localFP = try localFingerprint()
 
-            try trustedDeviceDirectory.upsert(device)
-        } catch {
-            NearaLog.display.error(
-                "Failed to persist device preferences: \(String(describing: error), privacy: .public)"
-            )
+                try TrustedDeviceStore.save(device, localRole: .client, localFingerprint: localFP)
+
+                try trustedDeviceDirectory.upsert(device)
+            } catch {
+                NearaLog.display.error(
+                    "Failed to persist device preferences: \(String(describing: error), privacy: .public)"
+                )
+            }
         }
 
-        if case .authorized = clientSessionState { sendDisplayConfigurationRequest() }
+        guard case .authorized = clientSessionState else { return }
+
+        // The Mac keeps the screen a session started with, so a new one needs a new session.
+        if screenChanged {
+            reconnect(to: targetFingerprint)
+        } else {
+            sendDisplayConfigurationRequest()
+        }
+    }
+
+    private func reconnect(to fingerprint: Data) {
+        let name = trustedDeviceDirectory.device(fingerprint: fingerprint)?.card.deviceName ?? "Mac"
+
+        disconnectSession()
+
+        Task { @MainActor [weak self] in
+            // Let the old session finish closing before opening the next.
+            try? await Task.sleep(for: .milliseconds(600))
+
+            self?.openPairedMac(fingerprint: fingerprint, fallbackName: name)
+        }
     }
 
     func acceptDisplayConfigurationApplied(_ payload: Data) throws {

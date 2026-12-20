@@ -16,6 +16,7 @@ import os
 
 extension HostSession {
     func performCreateDisplay(mode: DisplayMode, frameRate: FrameRatePreference) async throws {
+        // A session keeps the source it started with; changing it takes a new session.
         if let existing = displayBundle {
             if existing.mode != mode || existing.frameRate != frameRate {
                 try await existing.apply(mode: mode, frameRate: frameRate)
@@ -24,10 +25,20 @@ extension HostSession {
             return
         }
 
-        let bundle = try await VirtualDisplayBundle.create(
-            name: Self.virtualDisplayName(for: peer.card.deviceName),
-            serial: VirtualDisplaySerial.forDevice(fingerprint: peer.card.certificateFingerprint),
-            mode: mode, frameRate: frameRate)
+        let bundle: SessionDisplay
+
+        switch displaySource {
+        case .extended:
+            bundle = try await SessionDisplay.create(
+                name: Self.virtualDisplayName(for: peer.card.deviceName),
+                serial: VirtualDisplaySerial.forDevice(
+                    fingerprint: peer.card.certificateFingerprint), mode: mode,
+                frameRate: frameRate)
+
+        case .mirror:
+            bundle = try await SessionDisplay.createMirror(
+                displayID: mirrorDisplayID, mode: mode, frameRate: frameRate)
+        }
 
         guard !isEnded, scope.isActive else { throw CancellationError() }
 
@@ -39,6 +50,8 @@ extension HostSession {
         activePlan.display = false
         // Dropping `displayBundle` releases CGVirtualDisplay and HIDVirtualDevice.
         displayBundle = nil
+        setInputLetterbox(nil)
+        setInputDisplayRotation(.degrees0)
     }
 
     func performCreateKeyboard() async {
@@ -139,6 +152,10 @@ extension HostSession {
         let config = SCStreamConfiguration()
         config.width = captureSize.width
         config.height = captureSize.height
+        if let inputLetterbox {
+            let canvas = CGSize(width: captureSize.width, height: captureSize.height)
+            config.destinationRect = inputLetterbox.pixelRect(in: canvas)
+        }
         config.pixelFormat = Self.capturePixelFormat(for: currentCodec)
         config.minimumFrameInterval = CMTime(
             value: 1, timescale: CMTimeScale(currentFrameRate.rawValue))
@@ -216,7 +233,7 @@ extension HostSession {
         bitratePreference: BitratePreference, hostCeiling: Int,
         codecCandidates: [VideoCodec] = VideoCodec.preferredOrder
     ) async throws {
-        guard !isEnded, scope.isActive, let display = displayBundle?.display else {
+        guard !isEnded, scope.isActive, let displayBundle else {
             throw HostSessionError.invalidState
         }
 
@@ -259,7 +276,8 @@ extension HostSession {
         activeVideoSender = sender
         activeAudioSender = audioSender
 
-        let displayID = display.displayID
+        let displayID = displayBundle.displayID
+        let source = displayBundle.source
 
         let task = Task<Error?, Never> { @MainActor in
             var startedStream: SCStream?
@@ -288,6 +306,27 @@ extension HostSession {
 
                 configuration.width = captureSize.width
                 configuration.height = captureSize.height
+
+                let rotation = DisplayRotation(degrees: CGDisplayRotation(displayID))
+                setInputDisplayRotation(rotation)
+                if rotation != .degrees0 {
+                    NearaLog.display.info(
+                        "Display \(displayID, privacy: .public) rotated \(rotation.rawValue, privacy: .public) deg; pre-rotating HID touch"
+                    )
+                }
+
+                if source == .mirror {
+                    // The Mac's screen is fitted into the iPad's shape with bars.
+                    let canvas = CGSize(width: captureSize.width, height: captureSize.height)
+                    let letterbox = CanvasLetterbox(
+                        display: CGSize(width: targetDisplay.width, height: targetDisplay.height),
+                        canvas: canvas)
+
+                    configuration.destinationRect = letterbox.pixelRect(in: canvas)
+                    setInputLetterbox(letterbox)
+                } else {
+                    setInputLetterbox(nil)
+                }
                 configuration.pixelFormat = Self.capturePixelFormat(for: preferredCodec)
 
                 configuration.minimumFrameInterval = CMTime(

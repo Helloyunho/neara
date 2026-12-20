@@ -107,7 +107,7 @@ import os
 
         let available =
             (try? directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-                .volumeAvailableCapacityForImportantUsage).flatMap { UInt64(exactly: $0) } ?? 0
+            .volumeAvailableCapacityForImportantUsage).flatMap { UInt64(exactly: $0) } ?? 0
 
         guard offer.size <= available else {
             return FileStatus(transferID: offer.transferID, state: .tooLarge)
