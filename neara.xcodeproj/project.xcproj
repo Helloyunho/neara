@@ -51,8 +51,33 @@
     { "kind": "folder", "path": "nearaTests", "target-membership": [ "nearaTests" ] },
     { "kind": "folder", "path": "neara Microphone Driver", "target-membership": [ "neara Microphone Driver" ] },
     { "kind": "folder", "path": "Vendor/libASPL/src", "target-membership": [ "neara Microphone Driver" ] },
-    { "kind": "group", "name": "Frameworks" },
     {
+      "kind": "folder",
+      "path": "neara Session",
+      "target-membership": [
+        "neara SessionExtension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "neara Client",
+          "inclusions": [
+            "SessionActivityAttributes.swift",
+          ],
+        }, {
+          "target": "neara SessionExtension",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Frameworks",
+      "children": [
+        { "path": "/System/Library/Frameworks/WidgetKit.framework", "target-membership": [ "neara SessionExtension/frameworks" ] },
+        { "path": "/System/Library/Frameworks/SwiftUI.framework", "target-membership": [ "neara SessionExtension/frameworks" ] },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
@@ -60,6 +85,7 @@
         { "path": "<PRODUCTS>/neara Client.app", "id": "5572E8D030BC71470089EB33", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/nearaTests.xctest", "id": "558BC2EC30C538200058045F", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/neara Microphone.driver", "id": "55D3E74C30C80EEB0062F214", "type": "wrapper.cfbundle", "index": false, "target-membership": [ { "build-phase": "neara Server/copy/Embed Audio Driver", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/neara SessionExtension.appex", "id": "556A5A0C30D765EB004A9AD7", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "neara Client/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
@@ -143,10 +169,18 @@
       "id": "5572E8CF30BC71470089EB33",
       "product": "Products/neara Client.app",
       "product-type": "application",
+      "dependencies": [
+        "neara SessionExtension",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "package-product-members": [
         {
@@ -174,6 +208,7 @@
         "INFOPLIST_KEY_NSFaceIDUsageDescription": "neara uses Face ID to confirm it's you before unlocking your Mac.",
         "INFOPLIST_KEY_NSLocalNetworkUsageDescription": "neara finds your Mac on the local network.",
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "neara sends your device's microphone to your Mac when you turn Microphone on.",
+        "INFOPLIST_KEY_NSSupportsLiveActivities": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
@@ -267,6 +302,52 @@
         "SKIP_INSTALL": "YES",
         "SUPPORTED_PLATFORMS": "macosx",
         "WRAPPER_EXTENSION": "driver",
+      },
+    }, {
+      "name": "neara SessionExtension",
+      "id": "556A5A0B30D765EB004A9AD7",
+      "product": "Products/neara SessionExtension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME": "WidgetBackground",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "ENABLE_APP_SANDBOX": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "neara Session/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "neara Session",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.2",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "MACOSX_DEPLOYMENT_TARGET": "27.2",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "xyz.helloyunho.neara-client.neara-Session",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "iphoneos",
+        "SKIP_INSTALL": "YES",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1,2,7",
+        "XROS_DEPLOYMENT_TARGET": "27.2",
       },
     },
   ],

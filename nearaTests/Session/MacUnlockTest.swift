@@ -98,7 +98,7 @@ import Testing
         try SessionCapabilities([.videoStreaming, .macUnlock]).validate()
 
         #expect(throws: SessionAuthorizationError.self) {
-            try SessionCapabilities(rawValue: 1 << 8 | 1).validate()
+            try SessionCapabilities(rawValue: 1 << 9 | 1).validate()
         }
     }
 

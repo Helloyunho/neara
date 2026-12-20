@@ -236,6 +236,8 @@ extension HostController {
 
         case .clientClipboard: try receiveClipboard(message.payload)
 
+        case .fileOffer, .fileChunk, .fileCancel: try receiveFileMessage(message, for: peer)
+
         case .macUnlockChallengeRequest:
             try receiveMacUnlockChallengeRequest(message.payload, for: peer)
 

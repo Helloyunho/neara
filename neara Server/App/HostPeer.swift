@@ -88,6 +88,7 @@ struct HostPeerRouter: Equatable, Sendable {
 
     @ObservationIgnored let reconnectTimer = DeadlineTimer()
     @ObservationIgnored let sessionResources = SessionResources()
+    @ObservationIgnored let fileReceiver = HostFileReceiver()
     @ObservationIgnored let sessionApprovalTimer = DeadlineTimer()
     @ObservationIgnored let permissionChangeApprovalTimer = DeadlineTimer()
     @ObservationIgnored let sessionTerminationTimer = DeadlineTimer()

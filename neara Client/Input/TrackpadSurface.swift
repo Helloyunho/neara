@@ -61,16 +61,72 @@ final class TrackpadCursor {
     }
 }
 
+/// Mac shortcuts that a multi-finger trackpad gesture stands in for.
+enum TrackpadShortcut: Equatable {
+    case missionControl
+    case appExpose
+    case spaceLeft
+    case spaceRight
+    case zoomIn
+    case zoomOut
+
+    // HID modifier bits.
+    private static let control: UInt8 = 0x01
+    private static let command: UInt8 = 0x08
+
+    var modifiers: UInt8 {
+        switch self {
+        case .missionControl, .appExpose, .spaceLeft, .spaceRight: return Self.control
+        case .zoomIn, .zoomOut: return Self.command
+        }
+    }
+
+    /// HID usage of the key.
+    var key: UInt8 {
+        switch self {
+        case .missionControl: return 0x52
+        case .appExpose: return 0x51
+        case .spaceLeft: return 0x50
+        case .spaceRight: return 0x4F
+        case .zoomIn: return 0x2E
+        case .zoomOut: return 0x2D
+        }
+    }
+
+    /// What a three-finger swipe means: the content follows the fingers, so a
+    /// swipe left brings in the space to the right.
+    static func swipe(_ translation: CGPoint, minimumDistance: CGFloat = 50) -> Self? {
+        let distance = max(abs(translation.x), abs(translation.y))
+        guard distance >= minimumDistance else { return nil }
+
+        if abs(translation.x) > abs(translation.y) {
+            return translation.x < 0 ? .spaceRight : .spaceLeft
+        }
+
+        return translation.y < 0 ? .missionControl : .appExpose
+    }
+
+    /// How many zoom steps a pinch scale is worth, and which way.
+    static func zoom(forScale scale: CGFloat, step: CGFloat = 1.25) -> Self? {
+        if scale >= step { return .zoomIn }
+        if scale <= 1 / step { return .zoomOut }
+        return nil
+    }
+}
+
 /// A laptop-style trackpad: one finger moves the pointer, a tap clicks, a tap
-/// and hold drags, and two fingers scroll or right-click.
+/// and hold drags, two fingers scroll, right-click or pinch to zoom, and three
+/// fingers swipe for Mission Control and Spaces.
 struct TrackpadSurface: View {
     let cursor: TrackpadCursor
     let sender: SessionTouchSender?
+    let onShortcut: (TrackpadShortcut) -> Void
     /// The size of the Mac screen as it appears on this device, in points.
     let screenSize: CGSize
 
     var body: some View {
-        TrackpadGestureView(cursor: cursor, sender: sender, screenSize: screenSize)
+        TrackpadGestureView(
+            cursor: cursor, sender: sender, screenSize: screenSize, onShortcut: onShortcut)
             .background(
                 Color.white.opacity(0.3), in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
@@ -90,8 +146,10 @@ private struct TrackpadGestureView: UIViewRepresentable {
     let cursor: TrackpadCursor
     let sender: SessionTouchSender?
     let screenSize: CGSize
+    let onShortcut: (TrackpadShortcut) -> Void
 
     private func update(_ view: TrackpadUIView) {
+        view.onShortcut = onShortcut
         view.sender = sender?.isActive == true ? sender : nil
         view.screenSize = screenSize
         view.isUserInteractionEnabled = view.sender != nil
@@ -118,6 +176,9 @@ private final class TrackpadUIView: UIView, UIGestureRecognizerDelegate {
 
     var sender: SessionTouchSender?
     var screenSize = CGSize.zero
+    var onShortcut: (TrackpadShortcut) -> Void = { _ in }
+
+    private var pinch: UIPinchGestureRecognizer?
 
     // MARK: - Initialization
 
@@ -144,7 +205,14 @@ private final class TrackpadUIView: UIView, UIGestureRecognizerDelegate {
         drag.numberOfTapsRequired = 1
         drag.minimumPressDuration = 0.15
 
-        for recognizer in [move, scroll, tap, rightTap, drag] {
+        let swipe = UIPanGestureRecognizer(target: self, action: #selector(handleSwipe))
+        swipe.minimumNumberOfTouches = 3
+        swipe.maximumNumberOfTouches = 3
+
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch))
+        self.pinch = pinch
+
+        for recognizer in [move, scroll, tap, rightTap, drag, swipe, pinch] {
             recognizer.delegate = self
             addGestureRecognizer(recognizer)
         }
@@ -171,10 +239,33 @@ private final class TrackpadUIView: UIView, UIGestureRecognizerDelegate {
     @objc private func handleScroll(_ gesture: UIPanGestureRecognizer) {
         guard gesture.state == .began || gesture.state == .changed else { return }
 
+        // Two fingers that pinch also drift; that shouldn't scroll the page.
+        if pinch?.state == .changed || pinch?.state == .began {
+            gesture.setTranslation(.zero, in: self)
+            return
+        }
+
         let delta = gesture.translation(in: self)
         gesture.setTranslation(.zero, in: self)
 
         cursor.scroll(dx: delta.x, dy: delta.y, sender: sender)
+    }
+
+    @objc private func handleSwipe(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .ended,
+            let shortcut = TrackpadShortcut.swipe(gesture.translation(in: self))
+        else { return }
+
+        onShortcut(shortcut)
+    }
+
+    @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+        guard gesture.state == .changed, let shortcut = TrackpadShortcut.zoom(forScale: gesture.scale)
+        else { return }
+
+        // Every step is one zoom press, so a long pinch keeps zooming.
+        gesture.scale = 1
+        onShortcut(shortcut)
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -207,6 +298,7 @@ private final class TrackpadUIView: UIView, UIGestureRecognizerDelegate {
     ) -> Bool {
         // The drag gesture has to run alongside the pan that moves the pointer.
         gestureRecognizer is UILongPressGestureRecognizer
-            || other is UILongPressGestureRecognizer
+            || other is UILongPressGestureRecognizer || gestureRecognizer is UIPinchGestureRecognizer
+            || other is UIPinchGestureRecognizer
     }
 }

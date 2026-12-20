@@ -1,0 +1,39 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Audio only while neara is in the background" : {
+      "comment" : "Live Activity status while the app is in the background.",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neara가 백그라운드에 있는 동안 소리만 재생됩니다"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "comment" : "Live Activity button that ends the session.",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 해제"
+          }
+        }
+      }
+    },
+    "Streaming" : {
+      "comment" : "Live Activity status while the stream is on screen.",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 중"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

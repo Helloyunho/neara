@@ -146,13 +146,13 @@ import Testing
 
         // Exhaustively test every known bitmask and the first unknown bit.
 
-        for rawValue in UInt16.min...0x1FF {
+        for rawValue in UInt16.min...0x3FF {
             let capabilities = SessionCapabilities(
                 rawValue: rawValue
             )
 
-            // Video (bit 0) plus any mix of the seven optional capabilities.
-            if rawValue <= 0xFF && rawValue & 1 == 1 {
+            // Video (bit 0) plus any mix of the eight optional capabilities.
+            if rawValue <= 0x1FF && rawValue & 1 == 1 {
                 try capabilities.validate()
                 continue
             }

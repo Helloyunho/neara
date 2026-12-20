@@ -94,6 +94,8 @@ struct SessionSettingsView: View {
 
             Toggle("Clipboard", isOn: capabilityBinding(for: .clipboard))
 
+            Toggle("File transfer", isOn: capabilityBinding(for: .fileTransfer))
+
             Toggle("Microphone", isOn: capabilityBinding(for: .microphone))
 
             if let failure = controller.microphoneFailure {

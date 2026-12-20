@@ -181,16 +181,16 @@ import Testing
         }
 
         do {
-            try SessionCapabilities(rawValue: 0x100).validate()
+            try SessionCapabilities(rawValue: 0x200).validate()
             throw TestError.failed(
-                "raw 0x100 should throw unknownCapabilities"
+                "raw 0x200 should throw unknownCapabilities"
             )
         } catch SessionAuthorizationError
             .unknownCapabilities
         {
             try check(
                 true,
-                "raw 0x100 throws unknownCapabilities"
+                "raw 0x200 throws unknownCapabilities"
             )
         }
 

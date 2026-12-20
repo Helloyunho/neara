@@ -47,6 +47,10 @@ nonisolated enum MessageType: UInt8, Sendable {
     case gamepadRumble = 0x33
     case clientClipboard = 0x34
     case hostClipboard = 0x35
+    case fileOffer = 0x36
+    case fileStatus = 0x37
+    case fileChunk = 0x38
+    case fileCancel = 0x39
 }
 
 nonisolated struct MessageFlags: OptionSet, Sendable {

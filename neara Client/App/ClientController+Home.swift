@@ -23,7 +23,7 @@ enum ConnectFlow: Equatable, Sendable {
 extension ClientController {
     // MARK: - Private Methods
 
-    private func openPairedMac(fingerprint: Data, fallbackName: String) {
+    func openPairedMac(fingerprint: Data, fallbackName: String) {
         guard let device = trustedDeviceDirectory.device(fingerprint: fingerprint) else {
             let raw = "Unknown trusted host"
             connectFlow = .failed(

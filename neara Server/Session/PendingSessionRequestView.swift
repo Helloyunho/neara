@@ -18,6 +18,7 @@ struct PendingSessionRequestView: View {
     @State private var allowMicrophone: Bool
     @State private var allowGamepad: Bool
     @State private var allowClipboard: Bool
+    @State private var allowFileTransfer: Bool
 
     private var requestedTouch: Bool { extraCapabilities.contains(.touchInput) }
 
@@ -32,6 +33,8 @@ struct PendingSessionRequestView: View {
     private var requestedUnlock: Bool { extraCapabilities.contains(.macUnlock) }
 
     private var requestedClipboard: Bool { extraCapabilities.contains(.clipboard) }
+
+    private var requestedFileTransfer: Bool { extraCapabilities.contains(.fileTransfer) }
 
     private var selectedExtraCapabilities: SessionCapabilities {
         var extra: SessionCapabilities = []
@@ -49,6 +52,8 @@ struct PendingSessionRequestView: View {
         if requestedUnlock && allowUnlock { extra.insert(.macUnlock) }
 
         if requestedClipboard && allowClipboard { extra.insert(.clipboard) }
+
+        if requestedFileTransfer && allowFileTransfer { extra.insert(.fileTransfer) }
 
         return extra
     }
@@ -182,6 +187,22 @@ struct PendingSessionRequestView: View {
                 }
             }
 
+            if requestedFileTransfer {
+                Toggle(isOn: $allowFileTransfer) {
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text("File transfer")
+
+                            Text("Receive files from this device into your Downloads folder").font(
+                                .caption
+                            ).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "arrow.down.doc")
+                    }
+                }
+            }
+
             if requestedGamepad {
                 Toggle(isOn: $allowGamepad) {
                     Label {
@@ -239,6 +260,7 @@ struct PendingSessionRequestView: View {
             allowGamepad = isPermissionChange && extraCapabilities.contains(.gamepad)
             allowUnlock = isPermissionChange && extraCapabilities.contains(.macUnlock)
             allowClipboard = isPermissionChange && extraCapabilities.contains(.clipboard)
+            allowFileTransfer = isPermissionChange && extraCapabilities.contains(.fileTransfer)
         }
     }
 
@@ -272,5 +294,7 @@ struct PendingSessionRequestView: View {
             initialValue: isPermissionChange && extraCapabilities.contains(.macUnlock))
         _allowClipboard = State(
             initialValue: isPermissionChange && extraCapabilities.contains(.clipboard))
+        _allowFileTransfer = State(
+            initialValue: isPermissionChange && extraCapabilities.contains(.fileTransfer))
     }
 }

@@ -442,7 +442,7 @@ import Testing
 
         do {
             try authorizer.updateActiveCapabilities(
-                SessionCapabilities(rawValue: 0x101),
+                SessionCapabilities(rawValue: 0x201),
                 on: connectionID
             )
             throw TestError.failed(

@@ -10,7 +10,7 @@ import UIKit
 
 @main @MainActor struct neara_ClientApp: App {
 
-    @State private var controller = ClientController()
+    @State private var controller = ClientController.shared
 
     private static func configureNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()

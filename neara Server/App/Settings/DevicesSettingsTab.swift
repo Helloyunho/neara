@@ -94,6 +94,15 @@ struct DevicesSettingsTab: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle(
+                            "File transfer",
+                            isOn: savedGrantBinding(for: device, capability: .fileTransfer))
+
+                        Text("This device can send files to your Downloads folder.").font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(
                             "Game controller",
                             isOn: savedGrantBinding(for: device, capability: .gamepad))
 
@@ -220,6 +229,9 @@ struct DevicesSettingsTab: View {
         }
         if capabilities.contains(.clipboard) {
             names.append(String(localized: "Clipboard", comment: "Session permission name."))
+        }
+        if capabilities.contains(.fileTransfer) {
+            names.append(String(localized: "File transfer", comment: "Session permission name."))
         }
         if capabilities.contains(.macUnlock) {
             names.append(

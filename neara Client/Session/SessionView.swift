@@ -9,6 +9,7 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import os
 
 private struct OverlayKeyboardContainer: View {
@@ -147,6 +148,7 @@ struct SessionView: View {
                     isModifierBarShown: showOverlayModifierBar,
                     isStatsShown: showStatsOverlay,
                     showsTrackpadToggle: !isLaptopPosture, isTrackpadShown: showTrackpadOverlay,
+                    showsFileButton: controller.sessionFileSender != nil,
                     onDisconnect: disconnectSession,
                     onToggleKeyboard: toggleOnScreenKeyboard,
                     onToggleModifierBar: toggleOverlayModifierBar,
@@ -156,7 +158,8 @@ struct SessionView: View {
                     onUnlock: { controller.requestMacUnlock() },
                     onOpenSettings: { showSettingsSheet = true },
                     onToggleStats: { showStatsOverlay.toggle() },
-                    onToggleTrackpad: toggleTrackpadOverlay
+                    onToggleTrackpad: toggleTrackpadOverlay,
+                    onSendFile: { showFileImporter = true }
                 )
                 .onGeometryChange(for: CGSize.self) {
                     $0.size
@@ -186,6 +189,23 @@ struct SessionView: View {
         .animation(.spring(duration: 0.3, bounce: 0.15), value: showOnScreenKeyboard)
         .animation(.spring(duration: 0.3, bounce: 0.15), value: showOverlayModifierBar)
         .animation(.spring(duration: 0.3, bounce: 0.15), value: showTrackpadOverlay)
+        .overlay(alignment: .top) {
+            if let sender = controller.sessionFileSender, !sender.items.isEmpty {
+                FileTransferOverlay(sender: sender).padding(.top, 14)
+            }
+        }
+        .fileImporter(
+            isPresented: $showFileImporter, allowedContentTypes: [.item],
+            allowsMultipleSelection: true
+        ) { result in
+            if case .success(let urls) = result { controller.sessionFileSender?.add(urls) }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let sender = controller.sessionFileSender else { return false }
+
+            sender.add(urls)
+            return true
+        }
         .alert(
             "Couldn't unlock your Mac",
             isPresented: Binding(
@@ -306,7 +326,13 @@ struct SessionView: View {
     private var trackpad: some View {
         TrackpadSurface(
             cursor: trackpadCursor, sender: isSceneActive ? controller.sessionTouchSender : nil,
-            screenSize: screenPointSize)
+            onShortcut: sendTrackpadShortcut, screenSize: screenPointSize)
+    }
+
+    private func sendTrackpadShortcut(_ shortcut: TrackpadShortcut) {
+        guard let sender = keyboardSender, isSceneActive else { return }
+
+        sender.tapShortcut(modifiers: shortcut.modifiers, keys: [shortcut.key])
     }
 
     /// The glass-backed on-screen keyboard, once it is open and the session can type.
@@ -439,11 +465,7 @@ struct SessionView: View {
 
     private func disconnectSession() {
         resetTransientInput()
-        controller.releaseRemoteTouches()
-        controller.releaseRemoteKeys()
-        controller.releaseRemoteGamepads()
-        controller.endAuthorizedSession()
-        controller.stopTrustedConnection()
+        controller.disconnectSession()
     }
 
     // MARK: - Properties
@@ -477,6 +499,7 @@ struct SessionView: View {
     @State private var showSettingsSheet = false
     @State private var hingeStatus: DeviceHinge.Status?
     @State private var showTrackpadOverlay = false
+    @State private var showFileImporter = false
     @State private var trackpadCursor = TrackpadCursor()
     @State private var streamAreaSize = CGSize.zero
     @State private var containerSize = CGSize.zero

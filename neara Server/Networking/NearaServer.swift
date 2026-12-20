@@ -181,7 +181,9 @@ final class NearaServer {
     static let maximumUnauthenticatedPeers = 12
     static let maximumAuthenticatedPeers = 8
     static let maximumIncomingStreamsPerPeer = 8
-    static let maximumIncomingPayloadSize = 8192
+    /// Room for a file chunk; every other message type has a smaller limit
+    /// of its own in `SessionMessagePolicy`.
+    static let maximumIncomingPayloadSize = 64 * 1024
 
     /// How long a finished frame stream stays open before it is closed.
     static let videoStreamLinger: DispatchTimeInterval = .seconds(2)

@@ -102,6 +102,12 @@ struct SessionToolbar: View {
                     action: onToggleTrackpad)
             }
 
+            if showsFileButton {
+                toolbarButton(
+                    systemImage: "square.and.arrow.up", tint: .white, isActive: false,
+                    label: "Send file to Mac", action: onSendFile)
+            }
+
             if showsUnlock {
                 toolbarButton(
                     systemImage: "lock.open", tint: .white, isActive: isUnlocking,
@@ -173,6 +179,7 @@ struct SessionToolbar: View {
     let isStatsShown: Bool
     let showsTrackpadToggle: Bool
     let isTrackpadShown: Bool
+    let showsFileButton: Bool
     let onDisconnect: () -> Void
     let onToggleKeyboard: () -> Void
     let onToggleModifierBar: () -> Void
@@ -183,6 +190,7 @@ struct SessionToolbar: View {
     let onOpenSettings: () -> Void
     let onToggleStats: () -> Void
     let onToggleTrackpad: () -> Void
+    let onSendFile: () -> Void
 
     var body: some View {
         GlassEffectContainer(spacing: 12) {

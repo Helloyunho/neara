@@ -122,7 +122,12 @@ import os
     var sessionKeyboardSender: SessionKeyboardSender?
     var sessionMicrophoneSender: SessionMicrophoneSender?
     var sessionGamepadSender: SessionGamepadSender?
+    /// The one controller of the app, which App Intents reach from outside the UI.
+    static let shared = ClientController()
+
     var sessionClipboard: ClientClipboard?
+    var sessionActivity: SessionActivityController?
+    var sessionFileSender: ClientFileSender?
     let gameControllers = GameControllerMonitor()
     /// Why the microphone permission was last handed back; shown in session settings.
     var microphoneFailure: MicrophoneError?
@@ -199,6 +204,9 @@ import os
             "ClientController created: \(self.instanceID.uuidString, privacy: .public)")
 
         manualMacs = ManualMacStore.load()
+
+        SessionActivityController.endStaleActivities()
+        SessionActivityEnder.perform = { [weak self] in self?.disconnectSession() }
 
         gameControllers.start()
 

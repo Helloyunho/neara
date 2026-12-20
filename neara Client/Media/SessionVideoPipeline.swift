@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 
 @MainActor final class SessionVideoPipeline {
     // MARK: - Private Properties
@@ -13,6 +14,7 @@ import Foundation
     private nonisolated let receiver: VideoReceiver
 
     private var stopped = false
+    private nonisolated let paused = OSAllocatedUnfairLock(initialState: false)
 
     // MARK: - Properties
 
@@ -35,8 +37,16 @@ import Foundation
 
     // MARK: - Methods
 
+    /// While the app is in the background the picture is not decoded. Frames
+    /// still arrive, so they are dropped here instead of reaching the decoder.
+    nonisolated func setPaused(_ isPaused: Bool) { paused.withLock { $0 = isPaused } }
+
+    private nonisolated var isPaused: Bool { paused.withLock { $0 } }
+
     nonisolated func receiveOffMain(_ message: StreamMessage) -> Bool {
         guard scope.isActive else { return false }
+
+        if isPaused { return message.type == .videoConfiguration || message.type == .videoFrame }
 
         switch message.type {
         case .videoConfiguration, .videoFrame:
@@ -49,19 +59,21 @@ import Foundation
 
     /// The next feedback report for the Mac.
     nonisolated func takeFeedback() -> VideoFeedback? {
-        guard scope.isActive else { return nil }
+        guard scope.isActive, !isPaused else { return nil }
 
         return receiver.takeFeedback()
     }
 
     nonisolated func noteTransportDropOffMain() {
-        guard scope.isActive else { return }
+        guard scope.isActive, !isPaused else { return }
 
         receiver.noteTransportDrop()
     }
 
     @discardableResult func receive(_ message: StreamMessage) -> Bool {
         guard isActive else { return false }
+
+        if isPaused { return message.type == .videoConfiguration || message.type == .videoFrame }
 
         switch message.type {
         case .videoConfiguration, .videoFrame:
@@ -73,7 +85,7 @@ import Foundation
     }
 
     func noteTransportDrop() {
-        guard isActive else { return }
+        guard isActive, !isPaused else { return }
 
         receiver.noteTransportDrop()
     }

@@ -37,6 +37,9 @@ extension ClientController {
             if currentActive.contains(.clipboard) && !caps.contains(.clipboard) {
                 stopClipboardSync()
             }
+            if currentActive.contains(.fileTransfer) && !caps.contains(.fileTransfer) {
+                stopFileSender()
+            }
 
             let request = PermissionChangeRequest(requestID: UUID(), requested: caps)
             try request.validate()
@@ -131,6 +134,12 @@ extension ClientController {
             if sessionClipboard == nil { try startClipboardSync(scope: scope, grant: grant) }
         } else {
             stopClipboardSync()
+        }
+
+        if caps.contains(.fileTransfer) {
+            if sessionFileSender == nil { try startFileSender(scope: scope) }
+        } else {
+            stopFileSender()
         }
     }
 
@@ -329,6 +338,40 @@ extension ClientController {
             "Clipboard sync started: \(context.sessionID.uuidString, privacy: .public)")
     }
 
+    func startFileSender(scope: SessionWorkScope) throws {
+        let context = scope.context
+        let sender = ClientFileSender { [weak self] type, payload in
+            guard let self, self.sessionResources.context == context else { return false }
+
+            do {
+                try self.sendSessionMessage(
+                    .control(type, payload: payload), connectionID: context.connectionID,
+                    sessionID: context.sessionID)
+                return true
+            } catch { return false }
+        }
+
+        let adopted = sessionResources.adopt(sender, scope: scope) { [weak self] sender in
+            sender.close()
+
+            if self?.sessionFileSender === sender { self?.sessionFileSender = nil }
+        }
+
+        guard adopted else { throw SessionWorkError.inactiveSession }
+
+        try scope.checkActive()
+
+        sessionFileSender = sender
+
+        NearaLog.session.info(
+            "File sender started: \(context.sessionID.uuidString, privacy: .public)")
+    }
+
+    func stopFileSender() {
+        sessionFileSender?.close()
+        sessionFileSender = nil
+    }
+
     func stopClipboardSync() {
         sessionClipboard?.close()
         sessionClipboard = nil
@@ -399,9 +442,49 @@ extension ClientController {
         sender.releaseAll()
     }
 
-    func suspendAudioPipeline() { sessionAudioPipeline?.suspend() }
+    /// The app left the screen. Sound keeps playing, which also keeps the app
+    /// and its connection alive, but nothing is drawn so the picture isn't decoded.
+    func enterBackground() {
+        sessionVideoPipeline?.setPaused(true)
+        sessionActivity?.setVideoPaused(true)
+    }
 
-    func resumeAudioPipeline() { sessionAudioPipeline?.resume() }
+    func enterForeground() {
+        sessionAudioPipeline?.resume()
+        sessionActivity?.setVideoPaused(false)
+
+        guard let pipeline = sessionVideoPipeline else { return }
+
+        pipeline.setPaused(false)
+
+        // Decoding stopped mid-stream, so the next frame needs a fresh keyframe.
+        requestVideoRecovery(context: pipeline.context)
+    }
+
+    /// Ends the session and lets go of everything still held on the Mac.
+    func disconnectSession() {
+        releaseRemoteTouches()
+        releaseRemoteKeys()
+        releaseRemoteGamepads()
+        endAuthorizedSession()
+        stopTrustedConnection()
+    }
+
+    func startSessionActivity(scope: SessionWorkScope) throws {
+        let activity = SessionActivityController(macName: activePeerMacName ?? "Mac")
+
+        let adopted = sessionResources.adopt(activity, scope: scope) { [weak self] activity in
+            activity.end()
+
+            if self?.sessionActivity === activity { self?.sessionActivity = nil }
+        }
+
+        guard adopted else { throw SessionWorkError.inactiveSession }
+
+        sessionActivity = activity
+    }
+
+    func suspendAudioPipeline() { sessionAudioPipeline?.suspend() }
 
     func closeAudioPipeline() {
         guard let pipeline = sessionAudioPipeline else { return }

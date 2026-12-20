@@ -110,6 +110,9 @@ enum PermissionPromptContent {
         if capabilities.contains(.clipboard) {
             names.append(String(localized: "Clipboard", comment: "Session permission name."))
         }
+        if capabilities.contains(.fileTransfer) {
+            names.append(String(localized: "File transfer", comment: "Session permission name."))
+        }
         if capabilities.contains(.macUnlock) {
             names.append(String(localized: "Unlock Mac", comment: "Session permission name."))
         }

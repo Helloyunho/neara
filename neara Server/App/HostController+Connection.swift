@@ -143,7 +143,7 @@ extension HostController {
                 .gamepadRumble, .requestKeyframe, .videoFeedback, .permissionChangeRequest, .permissionChangeResult,
                 .displayConfigurationRequest, .displayConfigurationApplied, .macUnlockStatus,
                 .macUnlockChallengeRequest, .macUnlockChallenge, .macUnlockProof, .macUnlockResult,
-                .clientClipboard, .hostClipboard:
+                .clientClipboard, .hostClipboard, .fileOffer, .fileStatus, .fileChunk, .fileCancel:
 
                 try receiveSessionMessage(message, for: peer)
 

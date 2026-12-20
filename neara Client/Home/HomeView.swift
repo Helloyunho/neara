@@ -258,9 +258,9 @@ struct HomeView: View {
                 }
 
                 if phase == .background {
-                    controller.suspendAudioPipeline()
+                    controller.enterBackground()
                 } else if phase == .active {
-                    controller.resumeAudioPipeline()
+                    controller.enterForeground()
                 }
             }
     }

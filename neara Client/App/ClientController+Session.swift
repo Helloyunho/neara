@@ -89,6 +89,8 @@ extension ClientController {
 
             sessionClipboard?.write(text)
 
+        case .fileStatus: sessionFileSender?.handle(try FileStatus.deserialize(message.payload))
+
         case .macUnlockStatus: try acceptMacUnlockStatus(message.payload)
 
         case .macUnlockChallenge: try acceptMacUnlockChallenge(message.payload)

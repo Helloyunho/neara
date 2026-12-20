@@ -52,15 +52,19 @@ struct SessionCapabilities: OptionSet, Codable, Sendable {
     /// device by the Mac user, since a clipboard often holds secrets.
     static let clipboard = Self(rawValue: 1 << 7)
 
+    /// Lets the iPad send files into the Mac's Downloads folder. Granted per
+    /// device by the Mac user.
+    static let fileTransfer = Self(rawValue: 1 << 8)
+
     /// What a session asks for by default. Deliberately excludes
-    /// `.macUnlock`, `.microphone` and `.clipboard`, which must be requested
-    /// and granted on their own.
+    /// `.macUnlock`, `.microphone`, `.clipboard` and `.fileTransfer`, which must
+    /// be requested and granted on their own.
     static let all: Self = [
         .videoStreaming, .touchInput, .keyboardInput, .audioStreaming, .gamepad,
     ]
 
     /// Every capability this version understands, used to reject unknown bits.
-    static let known: Self = all.union([.macUnlock, .microphone, .clipboard])
+    static let known: Self = all.union([.macUnlock, .microphone, .clipboard, .fileTransfer])
 
     let rawValue: UInt16
 }

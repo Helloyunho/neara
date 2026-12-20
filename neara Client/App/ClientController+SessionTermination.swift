@@ -45,7 +45,7 @@ extension ClientController {
         }
     }
 
-    private func requestVideoRecovery(context: SessionContext) {
+    func requestVideoRecovery(context: SessionContext) {
         guard let pipeline = sessionVideoPipeline, pipeline.context == context, pipeline.isActive,
             sessionResources.context == context
         else { return }
@@ -185,6 +185,12 @@ extension ClientController {
             if grant.grantedCapabilities.contains(.clipboard) {
                 try startClipboardSync(scope: scope, grant: grant)
             }
+
+            if grant.grantedCapabilities.contains(.fileTransfer) {
+                try startFileSender(scope: scope)
+            }
+
+            try startSessionActivity(scope: scope)
         } catch {
             connection.revokeSession(context)
             sessionResources.end(context)

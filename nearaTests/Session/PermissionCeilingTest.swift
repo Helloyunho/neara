@@ -137,7 +137,7 @@ import Testing
 
         do {
             _ = try PermissionCeiling.decide(
-                requested: SessionCapabilities(rawValue: 0x101),
+                requested: SessionCapabilities(rawValue: 0x201),
                 savedGrant: .all
             )
             throw TestError.failed(

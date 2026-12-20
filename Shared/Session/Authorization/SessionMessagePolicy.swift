@@ -168,6 +168,27 @@ extension SessionMessagePolicy {
                 senderRole: .host, requiredCapability: .clipboard,
                 maximumPayloadSize: ClipboardText.maximumByteCount)
 
+        case .fileOffer:
+            return Self(
+                senderRole: .client, requiredCapability: .fileTransfer,
+                maximumPayloadSize: FileOffer.maximumPayloadSize)
+
+        case .fileStatus:
+            return Self(
+                senderRole: .host, requiredCapability: .fileTransfer,
+                maximumPayloadSize: FileStatus.maximumPayloadSize)
+
+        case .fileChunk:
+            return Self(
+                senderRole: .client, requiredCapability: .fileTransfer,
+                minimumPayloadSize: FileChunk.headerSize + 1,
+                maximumPayloadSize: FileChunk.maximumPayloadSize)
+
+        case .fileCancel:
+            return Self(
+                senderRole: .client, requiredCapability: .fileTransfer,
+                maximumPayloadSize: FileCancel.maximumPayloadSize)
+
         default: return nil
         }
     }

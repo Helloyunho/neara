@@ -105,6 +105,7 @@ extension HostController {
         }
 
         peer.sessionAuthorizer.invalidate()
+        peer.fileReceiver.cancelAll()
         endPeerSession(peer)
         peer.sessionResources.endAll()
 
