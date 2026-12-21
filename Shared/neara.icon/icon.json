@@ -1,130 +1,45 @@
 {
-  "features" : [
-    "refractivity"
-  ],
   "fill" : {
-    "automatic-gradient" : "srgb:0.94510,0.92941,0.97647,1.00000"
+    "linear-gradient" : [
+      "display-p3:1.00000,0.51401,0.40491,1.00000",
+      "srgb:1.00000,0.44133,0.03591,1.00000"
+    ]
   },
   "groups" : [
     {
       "layers" : [
         {
-          "fill-specializations" : [
-            {
-              "value" : {
-                "solid" : "srgb:1.00000,1.00000,1.00000,0.75000"
-              }
-            },
-            {
-              "appearance" : "dark",
-              "value" : {
-                "solid" : "srgb:0.13333,0.13333,0.13333,0.75000"
-              }
-            }
-          ],
-          "image-name" : "Ellipse 3 3.svg",
-          "name" : "Touch",
+          "image-name" : "remotedesktopicon.svg",
+          "name" : "remotedesktopicon",
           "position" : {
-            "scale" : 1.5,
+            "scale" : 0.86,
             "translation-in-points" : [
-              212,
-              38
+              22,
+              0.07202711600018574
             ]
           }
-        }
-      ],
-      "refractivity" : {
-        "depth" : 0.5369140625,
-        "enabled" : true,
-        "strength" : 0.0366796875
-      },
-      "shadow" : {
-        "kind" : "layer-color",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.8
-      }
-    },
-    {
-      "blur-material" : 0.15,
-      "layers" : [
+        },
         {
-          "fill-specializations" : [
-            {
-              "value" : {
-                "automatic-gradient" : "srgb:0.57255,0.47451,0.80784,0.25617"
-              }
-            },
-            {
-              "appearance" : "tinted",
-              "value" : {
-                "automatic-gradient" : "gray:0.49958,0.50174"
-              }
-            }
-          ],
-          "hidden" : false,
-          "image-name" : "Rectangle 5.svg",
-          "name" : "Remote Display",
+          "glass" : true,
+          "hidden" : true,
+          "image-name" : "remotedesktopiocn.svg",
+          "name" : "remotedesktopiocn",
           "position" : {
-            "scale" : 1,
+            "scale" : 0.87,
             "translation-in-points" : [
-              63,
-              87
+              115.09710167253183,
+              65.39202711600035
             ]
           }
         }
       ],
-      "lighting" : "individual",
-      "refractivity" : {
-        "depth" : 0,
-        "enabled" : true,
-        "strength" : 0.5
-      },
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "specular" : true,
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
-      }
-    },
-    {
-      "blur-material" : null,
-      "layers" : [
-        {
-          "blend-mode" : "normal",
-          "fill" : {
-            "automatic-gradient" : "srgb:0.75686,0.68627,0.90980,1.00000"
-          },
-          "hidden" : false,
-          "image-name" : "Rectangle 5.svg",
-          "name" : "Host Display",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              -67,
-              -103
-            ]
-          }
-        }
-      ],
-      "lighting" : "individual",
-      "refractivity" : {
-        "depth" : 0.025546875000000142,
-        "enabled" : false,
-        "strength" : 0.4669921875
-      },
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.3
+        "value" : 0.25
       }
     }
   ],

@@ -31,7 +31,22 @@
     { "path": "README.md" },
     { "path": "LICENSE" },
     { "path": "Config.xcconfig" },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "neara Client", "neara Server" ] },
+    {
+      "kind": "folder",
+      "path": "Shared",
+      "target-membership": [
+        "neara Client",
+        "neara Server",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "neara Server",
+          "exclusions": [
+            "Assets.xcassets",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "neara Server", "target-membership": [ "neara Server" ] },
     {
       "kind": "folder",
