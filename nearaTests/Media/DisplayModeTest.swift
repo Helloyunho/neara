@@ -196,7 +196,5 @@ import Testing
                 && FrameRatePreference.fps30.keyframeInterval == 30,
             "FrameRatePreference fallback (120 -> 60 -> 30 -> nil) and keyframeInterval"
         )
-
-        print("[DisplayMode] ALL CHECKS PASSED")
     }
 }

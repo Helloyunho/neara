@@ -44,14 +44,10 @@ import Testing
         #expect(activatedA)
         #expect(fence.isActive(sessionA))
 
-        print("[Test] Fence activation: PASS")
-
         let replacementAccepted =
             fence.activate(sessionB)
 
         #expect(!replacementAccepted)
-
-        print("[Test] Silent replacement rejected: PASS")
 
         var executions = 0
 
@@ -64,8 +60,6 @@ import Testing
         #expect(accepted)
         #expect(executions == 1)
 
-        print("[Test] Active work accepted: PASS")
-
         fence.revoke(sessionA)
 
         let revokedAccepted = fence.performIfActive(
@@ -76,8 +70,6 @@ import Testing
 
         #expect(!revokedAccepted)
         #expect(executions == 1)
-
-        print("[Test] Revoked work rejected: PASS")
 
         let activatedB = fence.activate(sessionB)
 
@@ -92,18 +84,12 @@ import Testing
         #expect(!staleAccepted)
         #expect(executions == 1)
 
-        print("[Test] Old session isolation: PASS")
-
         fence.revoke(sessionA)
 
         #expect(fence.isActive(sessionB))
 
-        print("[Test] Stale revocation isolation: PASS")
-
         fence.revokeAll()
 
         #expect(!fence.isActive(sessionB))
-
-        print("[Test] Complete revocation: PASS")
     }
 }

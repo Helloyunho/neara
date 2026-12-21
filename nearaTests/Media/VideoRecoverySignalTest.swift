@@ -26,11 +26,6 @@ import Testing
             guard condition else {
                 throw TestError.failed(description)
             }
-
-            print(
-                "[VideoRecovery] PASS:",
-                description
-            )
         }
 
         let signal = VideoRecoverySignal()
@@ -120,8 +115,6 @@ import Testing
             !concurrentSignal.signal(),
             "Concurrent signal closes terminally"
         )
-
-        print("[VideoRecovery] ALL CHECKS PASSED")
     }
 
     private final class TicketCollector:

@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct GeneralSettingsTab: View {
+    @Environment(\.openWindow) private var openWindow
+
     @Bindable var settings: HostSettings
 
     var body: some View {
@@ -24,6 +26,13 @@ struct GeneralSettingsTab: View {
                     Text(
                         "Up to 4 devices at once. Each gets its own display. They share the Mac's keyboard focus and audio."
                     ).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+
+            Section {
+                Button("Welcome...") {
+                    openWindow(id: "welcome")
+                    NSApp.activate(ignoringOtherApps: true)
                 }
             }
         }.formStyle(.grouped).onAppear { settings.refreshLaunchAtLoginStatus() }

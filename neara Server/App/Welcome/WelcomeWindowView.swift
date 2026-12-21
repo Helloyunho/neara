@@ -153,8 +153,6 @@ struct WelcomeWindowView: View {
     var body: some View {
         VStack(spacing: 20) {
             VStack(spacing: 8) {
-                //                NearlingView(mood: .happy, size: 96)
-
                 Text("Welcome to neara").font(.title2.weight(.bold)).fontDesign(.rounded)
 
                 Text("Far away, right beside you.").font(.subheadline.weight(.medium)).fontDesign(

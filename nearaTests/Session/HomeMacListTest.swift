@@ -322,7 +322,5 @@ import Testing
                 "manualValidation"
             )
         }
-
-        print("[HomeMacList] ALL CHECKS PASSED")
     }
 }

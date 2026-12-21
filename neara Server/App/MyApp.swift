@@ -18,6 +18,7 @@ import SwiftUI
     func applicationDidFinishLaunching(_ notification: Notification) {
         settings.applyDockPolicy()
         controller.permissionPromptNotifier.configureDelegate()
+        DisplayDimmer.shared.restoreLeftoverBrightness()
         controller.initializeIdentity()
         controller.ensureListening()
         controller.permissionStatus.refresh()
@@ -34,7 +35,7 @@ import SwiftUI
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        controller.restoreAllPrivacyCurtains()
+        DisplayDimmer.shared.releaseAll()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

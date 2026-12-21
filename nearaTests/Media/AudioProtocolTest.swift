@@ -228,8 +228,6 @@ import Testing
                 && framePolicy.minimumPayloadSize > 0 && framePolicy.maximumPayloadSize == 8192,
             ".audioFrame policy matches spec"
         )
-
-        print("[AudioProtocol] ALL CHECKS PASSED")
     }
 
     @Test func opusRoundTripAndPLC() throws {

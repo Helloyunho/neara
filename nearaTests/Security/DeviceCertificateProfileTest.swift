@@ -106,8 +106,6 @@ import Testing
             hostCertificate: hostCertificate,
             clientCertificate: clientCertificate
         )
-
-        print("[CertificateTest] All tests passed")
     }
 
     private static func testValidCertificates(
@@ -119,14 +117,10 @@ import Testing
             role: .host
         )
 
-        print("[CertificateTest] Valid host certificate: PASS")
-
         try DeviceCertificateProfile.validate(
             clientCertificate,
             role: .client
         )
-
-        print("[CertificateTest] Valid client certificate: PASS")
     }
 
     private static func testRoleMismatch(
@@ -143,7 +137,6 @@ import Testing
                 "Host certificate accepted as client"
             )
         } catch DeviceCertificateStoreError.invalidCertificateRole {
-            print("[CertificateTest] Host as client rejected: PASS")
         }
 
         do {
@@ -156,7 +149,6 @@ import Testing
                 "Client certificate accepted as host"
             )
         } catch DeviceCertificateStoreError.invalidCertificateRole {
-            print("[CertificateTest] Client as host rejected: PASS")
         }
     }
     private static func testValidityPeriod(
@@ -179,7 +171,6 @@ import Testing
                 "Certificate accepted before validity period"
             )
         } catch DeviceCertificateStoreError.certificateNotYetValid {
-            print("[CertificateTest] Not-yet-valid certificate rejected: PASS")
         }
 
         let future = now.addingTimeInterval(
@@ -197,7 +188,6 @@ import Testing
                 "Expired certificate accepted"
             )
         } catch DeviceCertificateStoreError.certificateExpired {
-            print("[CertificateTest] Expired certificate rejected: PASS")
         }
     }
     private static func testKeyBinding(
@@ -211,8 +201,6 @@ import Testing
             role: .host
         )
 
-        print("[CertificateTest] Correct key binding: PASS")
-
         do {
             try DeviceCertificateStore.validate(
                 certificate,
@@ -224,7 +212,6 @@ import Testing
                 "Certificate accepted with wrong private key"
             )
         } catch DeviceCertificateError.publicKeyMismatch {
-            print("[CertificateTest] Wrong key binding rejected: PASS")
         }
     }
 
@@ -256,15 +243,11 @@ import Testing
             expectedRole: .host
         )
 
-        print("[PeerTest] Valid host peer: PASS")
-
         try TLSPeerVerifier.validate(
             certificate: clientCertificate,
             expectedFingerprint: clientFingerprint,
             expectedRole: .client
         )
-
-        print("[PeerTest] Valid client peer: PASS")
 
         // MARK: - Incorrect fingerprint
 
@@ -279,7 +262,6 @@ import Testing
                 "Incorrect fingerprint accepted"
             )
         } catch TLSPeerVerificationError.fingerprintMismatch {
-            print("[PeerTest] Incorrect fingerprint rejected: PASS")
         }
 
         // MARK: - Invalid fingerprint size
@@ -298,7 +280,6 @@ import Testing
                 "Invalid fingerprint size accepted"
             )
         } catch TLSPeerVerificationError.invalidFingerprint {
-            print("[PeerTest] Invalid fingerprint size rejected: PASS")
         }
 
         // MARK: - Correct pin, incorrect role
@@ -314,7 +295,6 @@ import Testing
                 "Incorrect peer role accepted"
             )
         } catch DeviceCertificateStoreError.invalidCertificateRole {
-            print("[PeerTest] Correct pin with wrong role rejected: PASS")
         }
 
         // MARK: - Correct pin, expired certificate
@@ -335,7 +315,6 @@ import Testing
                 "Expired pinned certificate accepted"
             )
         } catch DeviceCertificateStoreError.certificateExpired {
-            print("[PeerTest] Expired pinned certificate rejected: PASS")
         }
 
         // MARK: - Correct pin, not yet valid
@@ -356,7 +335,6 @@ import Testing
                 "Not-yet-valid pinned certificate accepted"
             )
         } catch DeviceCertificateStoreError.certificateNotYetValid {
-            print("[PeerTest] Not-yet-valid pinned certificate rejected: PASS")
         }
     }
 }

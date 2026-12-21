@@ -60,8 +60,6 @@ import Testing
             )
         )
 
-        print("[Test] Unacknowledged permissions locked: PASS")
-
         let video = StreamMessage(
             type: .videoFrame,
             flags: [],
@@ -80,7 +78,6 @@ import Testing
                 "Video accepted before acknowledgment"
             )
         } catch SessionAuthorizationError.permissionDenied {
-            print("[Test] Premature video rejected: PASS")
         }
 
         let incorrectGrant = SessionGrant(
@@ -101,7 +98,6 @@ import Testing
                 "Incorrect acknowledgment accepted"
             )
         } catch SessionAuthorizationError.requestMismatch {
-            print("[Test] Incorrect acknowledgment rejected: PASS")
         }
 
         guard
@@ -114,8 +110,6 @@ import Testing
             return
         }
 
-        print("[Test] Pending grant preserved: PASS")
-
         do {
             try authorizer.acknowledgeGrant(
                 grant,
@@ -126,7 +120,6 @@ import Testing
                 "Wrong connection acknowledgment accepted"
             )
         } catch SessionAuthorizationError.connectionMismatch {
-            print("[Test] Wrong connection ACK rejected: PASS")
         }
 
         try authorizer.acknowledgeGrant(
@@ -150,8 +143,6 @@ import Testing
             )
         )
 
-        print("[Test] Correct acknowledgment activates grant: PASS")
-
         do {
             try authorizer.acknowledgeGrant(
                 grant,
@@ -162,7 +153,6 @@ import Testing
                 "Duplicate acknowledgment accepted"
             )
         } catch SessionAuthorizationError.invalidState {
-            print("[Test] Duplicate acknowledgment rejected: PASS")
         }
 
         try authorizer.endSession(
@@ -180,7 +170,6 @@ import Testing
                 "Previously approved request replayed"
             )
         } catch SessionAuthorizationError.replayedRequest {
-            print("[Test] Approved request replay rejected: PASS")
         }
 
         let declinedRequest = SessionRequest(
@@ -210,7 +199,6 @@ import Testing
                 "Previously declined request replayed"
             )
         } catch SessionAuthorizationError.replayedRequest {
-            print("[Test] Declined request replay rejected: PASS")
         }
 
         authorizer.invalidate()
@@ -225,7 +213,6 @@ import Testing
                 "Disconnected session restored"
             )
         } catch SessionAuthorizationError.invalidState {
-            print("[Test] Stale acknowledgment rejected: PASS")
         }
     }
 }

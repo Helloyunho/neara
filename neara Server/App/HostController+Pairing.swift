@@ -240,7 +240,6 @@ extension HostController {
 
         guard trustOperationsAvailable else { throw PairingFinalizationError.invalidState }
 
-        // Handle duplicate finalization.
         if let completedFinalization {
             guard completedFinalization == finalization else {
                 throw PairingFinalizationError.identityMismatch
@@ -254,7 +253,6 @@ extension HostController {
 
         guard provisionalTimer.isBeforeDeadline else { throw PairingFinalizationError.invalidState }
 
-        // Original trust validation.
         guard let provisionalPeer, let localCard, let requestID = provisionalRequestID,
             authenticatedProvisionalRequestID == requestID,
             finalization.requestID == requestID,
@@ -274,7 +272,6 @@ extension HostController {
         try trustedDeviceDirectory.upsert(trustedDevice)
         syncAllowedClientFingerprints()
 
-        // Remember the completed operation.
         completedFinalization = finalization
 
         self.provisionalPeer = nil

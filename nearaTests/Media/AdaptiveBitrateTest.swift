@@ -29,7 +29,7 @@ import Testing
         }
 
         #expect(abr.targetBitRate == 50_000_000)
-        // 8 → 50 Mbps at x1.25 per 250 ms tick: about 2 seconds.
+        // 8 to 50 Mbps at x1.25 per 250 ms tick: about 2 seconds.
         #expect(ticks <= 10)
         #expect(abr.tick(Self.clean()) == nil)
     }

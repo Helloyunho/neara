@@ -35,8 +35,6 @@ import Testing
         testQueuedWorkAfterRevocation()
         testSubmissionBeforeRevocation()
         testConcurrentRevocation()
-
-        print("[Concurrency] All fence tests passed")
     }
 
     private static func testQueuedWorkAfterRevocation() {
@@ -105,9 +103,6 @@ import Testing
         wait(workFinished)
 
         #expect(fence.isActive(sessionB))
-
-        print("[Concurrency] Queued revoked work rejected: PASS")
-        print("[Concurrency] Replacement session preserved: PASS")
     }
 
     private static func testSubmissionBeforeRevocation() {
@@ -158,8 +153,7 @@ import Testing
             ) {
                 submissionEntered.signal()
 
-                // TEST ONLY:
-                // Intentionally hold the fence lock.
+                // Hold the fence lock on purpose.
                 wait(allowSubmissionToFinish)
             }
 
@@ -197,9 +191,6 @@ import Testing
         }
 
         #expect(!lateSubmission)
-
-        print("[Concurrency] Admitted submission completed: PASS")
-        print("[Concurrency] Post-revocation submission rejected: PASS")
     }
 
     private static func testConcurrentRevocation() {
@@ -257,7 +248,5 @@ import Testing
 
             #expect(!accepted)
         }
-
-        print("[Concurrency] 1000 submission/revocation races: PASS")
     }
 }

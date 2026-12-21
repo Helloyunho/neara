@@ -259,7 +259,5 @@ import Testing
             report[33] == 2,
             "Two explicit release records"
         )
-
-        print("[TouchState] ALL CHECKS PASSED")
     }
 }

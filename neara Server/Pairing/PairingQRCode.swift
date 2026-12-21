@@ -25,7 +25,6 @@ enum PairingQRCode {
 
         let padded = output.composited(over: background).cropped(to: extent)
 
-        // Enlarge using an integer scaling factor.
         let scaled = padded.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
 
         let context = CIContext()

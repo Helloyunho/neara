@@ -245,7 +245,5 @@ import Testing
             ]) == nil,
             "Empty doorbell port rejected"
         )
-
-        print("[BonjourTXT] ALL CHECKS PASSED")
     }
 }

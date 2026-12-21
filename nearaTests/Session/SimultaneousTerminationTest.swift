@@ -63,8 +63,6 @@ import Testing
             )
         )
 
-        print("[TerminationTest] Local permissions revoked: PASS")
-
         // Client independently initiates termination.
 
         let clientEnd = SessionEnd(
@@ -98,8 +96,6 @@ import Testing
 
         #expect(pending == hostEnd)
 
-        print("[TerminationTest] Crossed termination preserved: PASS")
-
         // An acknowledgment of the client's request
         // cannot complete the host's own request.
 
@@ -113,7 +109,6 @@ import Testing
                 "Incorrect termination ACK accepted"
             )
         } catch SessionAuthorizationError.requestMismatch {
-            print("[TerminationTest] Incorrect ACK rejected: PASS")
         }
 
         // Correct acknowledgment arrives.
@@ -143,8 +138,6 @@ import Testing
             finalPairingRequestID == pairingRequestID
         )
 
-        print("[TerminationTest] Correct ACK returns to idle: PASS")
-
         // Duplicate ACK cannot restore permissions.
 
         do {
@@ -157,7 +150,6 @@ import Testing
                 "Duplicate termination ACK accepted"
             )
         } catch SessionAuthorizationError.invalidState {
-            print("[TerminationTest] Duplicate ACK rejected: PASS")
         }
     }
 }

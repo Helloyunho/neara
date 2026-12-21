@@ -45,8 +45,6 @@ import Testing
             )
         }
 
-        print("[ReplayTest] 4096 requests processed: PASS")
-
         let overflowRequest = SessionRequest(
             version: 1,
             requestID: UUID(),
@@ -64,7 +62,6 @@ import Testing
                 "Replay history limit exceeded"
             )
         } catch SessionAuthorizationError.requestLimitExceeded {
-            print("[ReplayTest] Request limit enforced: PASS")
         }
 
         authorizer.invalidate()
@@ -80,7 +77,5 @@ import Testing
             overflowRequest,
             on: newConnectionID
         )
-
-        print("[ReplayTest] New connection history reset: PASS")
     }
 }

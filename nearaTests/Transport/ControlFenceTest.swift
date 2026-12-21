@@ -33,8 +33,6 @@ import Testing
 
         #expect(!beforeAuthentication)
 
-        print("[ControlFence] Pre-auth submission blocked: PASS")
-
         #expect(
             fence.bindConnection(
                 connectionID,
@@ -48,8 +46,6 @@ import Testing
             ) {}
 
         #expect(authenticated)
-
-        print("[ControlFence] Authenticated control accepted: PASS")
 
         let context = SessionContext(
             connectionID: connectionID,
@@ -67,8 +63,6 @@ import Testing
 
         #expect(afterSessionEnd)
 
-        print("[ControlFence] Session end preserves control access: PASS")
-
         fence.closeTransport(
             generation: generation
         )
@@ -83,8 +77,6 @@ import Testing
             }
 
         #expect(!afterDisconnect)
-
-        print("[ControlFence] Disconnected control blocked: PASS")
 
         let newGeneration = fence.beginTransport()
         let newConnectionID = UUID()
@@ -106,7 +98,5 @@ import Testing
             }
 
         #expect(!staleControl)
-
-        print("[ControlFence] Stale connection isolated: PASS")
     }
 }

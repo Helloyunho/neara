@@ -131,7 +131,5 @@ import Testing
                 .contains { $0.isKeyframe(codec: .hevc) } == false,
             "HEVC TRAIL_R is not keyframe"
         )
-
-        print("[VideoNAL] ALL CHECKS PASSED")
     }
 }

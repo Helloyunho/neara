@@ -215,7 +215,5 @@ import Testing
             removedForA == [approvalA] && multiLedger.pending == [approvalB],
             "removeAll(for: connectionA) leaves connectionB pending"
         )
-
-        print("[PendingApproval] ALL CHECKS PASSED")
     }
 }

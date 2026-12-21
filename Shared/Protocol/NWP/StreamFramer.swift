@@ -53,8 +53,6 @@ final class StreamFramer {
         let payloadSize = Int(payloadLen)
         guard payloadSize <= maxPayloadSize else { throw StreamFramerError.payloadTooLarge }
 
-        // Control-message limits.
-
         switch type {
         case .pairingFinalize, .pairingFinalizeAck, .reconnectRequest, .reconnectAck,
             .sessionRequest, .sessionGrant, .sessionDenied, .sessionEnd, .sessionEndAck,
@@ -68,8 +66,6 @@ final class StreamFramer {
 
         default: break
         }
-
-        // Session-specific payload limits.
 
         if let policy = SessionMessagePolicy.policy(for: type) {
             let minimumSize = SessionPayload.headerSize + policy.minimumPayloadSize

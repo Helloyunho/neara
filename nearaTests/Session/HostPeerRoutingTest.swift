@@ -115,7 +115,5 @@ import Testing
                 && deliveredToB == ["still-B", "after-end-B"],
             "after ending A, messages for A are dropped and B keeps receiving"
         )
-
-        print("[HostPeerRouting] ALL CHECKS PASSED")
     }
 }

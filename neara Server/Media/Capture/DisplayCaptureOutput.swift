@@ -1,14 +1,14 @@
-import CoreMedia
-import CoreVideo
-import Foundation
-import ScreenCaptureKit
-
 //
 //  DisplayCaptureOutput.swift
 //  neara
 //
 //  Created by Helloyunho on 11/29/26.
 //
+
+import CoreMedia
+import CoreVideo
+import Foundation
+import ScreenCaptureKit
 
 final class CaptureTimebase {
     // MARK: - Private Properties

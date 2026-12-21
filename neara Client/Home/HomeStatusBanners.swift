@@ -18,7 +18,7 @@ struct HomeStatusBanners: View {
             VStack(spacing: 12) {
                 StatusCardView(
                     status: FriendlyStatus.make(.identityFailed, raw: rawMessage),
-                    showDetails: showDiagnostics, nearlingSize: 80)
+                    showDetails: showDiagnostics)
 
                 Button("Try again") { controller.retryIdentity() }.buttonStyle(.borderedProminent)
             }.frame(maxWidth: .infinity).padding(16).background(

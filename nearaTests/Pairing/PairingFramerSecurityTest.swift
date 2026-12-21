@@ -44,7 +44,7 @@ import Testing
             )
         }
 
-        // 1. Valid standalone message
+        // Valid standalone message
 
         let decoded =
             PairingMessage.deserialize(encoded)
@@ -54,9 +54,7 @@ import Testing
             "Valid standalone message"
         )
 
-        print("[PairingTest] PASS: valid message")
-
-        // 2. Trailing bytes
+        // Trailing bytes
 
         var trailing = encoded
         trailing.append(0xFF)
@@ -66,9 +64,7 @@ import Testing
             "Trailing bytes accepted"
         )
 
-        print("[PairingTest] PASS: trailing bytes")
-
-        // 3. Zero-length payload
+        // Zero-length payload
 
         var empty = Data()
 
@@ -84,9 +80,7 @@ import Testing
             "Empty payload accepted"
         )
 
-        print("[PairingTest] PASS: empty payload")
-
-        // 4. Oversized payload
+        // Oversized payload
 
         var oversized = Data()
 
@@ -105,9 +99,7 @@ import Testing
             "Oversized payload accepted"
         )
 
-        print("[PairingTest] PASS: oversized payload")
-
-        // 5. Every possible split boundary
+        // Every possible split boundary
 
         for split in 0...encoded.count {
             let framer = PairingFramer()
@@ -130,9 +122,7 @@ import Testing
             try framer.finish()
         }
 
-        print("[PairingTest] PASS: every split boundary")
-
-        // 6. Byte-by-byte delivery
+        // Byte-by-byte delivery
 
         let byteFramer = PairingFramer()
         var received: [PairingMessage] = []
@@ -150,9 +140,7 @@ import Testing
 
         try byteFramer.finish()
 
-        print("[PairingTest] PASS: byte-by-byte")
-
-        // 7. Coalesced messages
+        // Coalesced messages
 
         let coalescedFramer = PairingFramer()
 
@@ -167,9 +155,7 @@ import Testing
 
         try coalescedFramer.finish()
 
-        print("[PairingTest] PASS: coalescing")
-
-        // 8. Every truncated nonempty prefix
+        // Every truncated nonempty prefix
 
         for length in 1..<encoded.count {
             let framer = PairingFramer()
@@ -182,7 +168,6 @@ import Testing
 
             do {
                 try framer.finish()
-
             } catch PairingFramerError.truncatedMessage {
                 rejected = true
             }
@@ -193,9 +178,7 @@ import Testing
             )
         }
 
-        print("[PairingTest] PASS: truncated EOF")
-
-        // 9. Oversized header rejected immediately
+        // Oversized header rejected immediately
 
         let oversizedHeaderFramer =
             PairingFramer()
@@ -210,7 +193,6 @@ import Testing
                     )
                 )
             )
-
         } catch PairingFramerError.payloadTooLarge {
             rejectedOversizedHeader = true
         }
@@ -219,9 +201,5 @@ import Testing
             rejectedOversizedHeader,
             "Oversized header was not rejected"
         )
-
-        print("[PairingTest] PASS: early length validation")
-
-        print("[PairingTest] ALL TESTS PASSED")
     }
 }

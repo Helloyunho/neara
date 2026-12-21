@@ -315,6 +315,18 @@ extension HostController {
                     )
                 })
 
+            session.onDisplayChanged = { [weak self, weak peer] applied in
+                guard let self, let peer, peer.session?.context == context else { return }
+
+                do {
+                    try self.sendDisplayConfigurationApplied(
+                        applied, for: peer, sessionID: context.sessionID)
+                } catch {
+                    NearaLog.display.error(
+                        "Failed to notify client of display change: \(String(describing: error), privacy: .public)"
+                    )
+                }
+            }
             session.microphoneSink = microphoneOutput
             peer.session = session
 

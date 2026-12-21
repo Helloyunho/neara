@@ -28,8 +28,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        var passed = 0
-
         func check(
             _ description: String,
             _ condition: Bool
@@ -37,13 +35,6 @@ import Testing
             guard condition else {
                 throw TestError.failed(description)
             }
-
-            passed += 1
-
-            print(
-                "[WorkScopeTest] PASS:",
-                description
-            )
         }
 
         let fence = SessionFence()
@@ -90,7 +81,6 @@ import Testing
             throw TestError.failed(
                 "Inactive scope accepted"
             )
-
         } catch SessionWorkError.inactiveSession {
             try check(
                 "Inactive scope throws",
@@ -317,12 +307,6 @@ import Testing
         try check(
             "No remaining resource scope",
             resources.context == nil
-        )
-
-        print(
-            "[WorkScopeTest] ALL",
-            passed,
-            "CHECKS PASSED"
         )
     }
 }

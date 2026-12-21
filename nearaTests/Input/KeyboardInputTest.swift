@@ -202,7 +202,5 @@ import Testing
                 Input.deserialize(Data([reserved, 0, 0])) == nil,
                 "Reserved flag \(reserved) rejected")
         }
-
-        print("[KeyboardInput] ALL CHECKS PASSED")
     }
 }

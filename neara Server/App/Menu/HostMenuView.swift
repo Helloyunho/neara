@@ -13,8 +13,6 @@ struct HostMenuView: View {
 
     private var statusHeader: some View {
         HStack(spacing: 8) {
-            //            NearlingView(mood: controller.status.nearlingMood, size: 34)
-
             Text(controller.status.title).font(.headline).fontDesign(.rounded).foregroundStyle(
                 statusAccentColor
             ).fixedSize(horizontal: false, vertical: true)
@@ -180,7 +178,7 @@ struct HostMenuView: View {
                     }
 
                     if peer.session?.isMirroredDisplayDimmed == true {
-                        Button("Restore display") { peer.session?.privacyCurtain.restore() }
+                        Button("Restore display") { peer.session?.restoreMirroredDisplay() }
                             .buttonStyle(.bordered).controlSize(.small)
                     }
                 }
@@ -291,11 +289,6 @@ struct HostMenuView: View {
                 TapGesture().onEnded {
                     Task { @MainActor in NSApp.activate(ignoringOtherApps: true) }
                 })
-
-            Button("Welcome...") {
-                openWindow(id: "welcome")
-                NSApp.activate(ignoringOtherApps: true)
-            }
 
             Divider()
 

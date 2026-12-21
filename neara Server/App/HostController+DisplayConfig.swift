@@ -29,11 +29,9 @@ extension HostController {
         }
     }
 
-    func restoreAllPrivacyCurtains() {
-        for peer in peers.values { peer.session?.privacyCurtain.restore() }
-    }
-
     func handleScreenParametersChanged() {
+        DisplayDimmer.shared.refresh()
+
         guard trustOperationsAvailable else { return }
 
         let displays = SessionDisplay.mirrorableDisplays()

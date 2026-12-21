@@ -378,7 +378,5 @@ import Testing
                 && rowMerger.rowKeys.isEmpty,
             "releaseAllClearsRow"
         )
-
-        print("[KeyboardMerge] ALL CHECKS PASSED")
     }
 }

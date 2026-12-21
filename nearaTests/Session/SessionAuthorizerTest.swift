@@ -63,8 +63,6 @@ import Testing
             )
         )
 
-        print("[Test] Video permission: PASS")
-
         #expect(
             !authorizer.permits(
                 .touchInput,
@@ -72,8 +70,6 @@ import Testing
                 sessionID: grant.sessionID
             )
         )
-
-        print("[Test] Touch restriction: PASS")
 
         #expect(
             !authorizer.permits(
@@ -83,8 +79,6 @@ import Testing
             )
         )
 
-        print("[Test] Wrong connection: PASS")
-
         #expect(
             !authorizer.permits(
                 .videoStreaming,
@@ -92,8 +86,6 @@ import Testing
                 sessionID: UUID()
             )
         )
-
-        print("[Test] Wrong session: PASS")
 
         try authorizer.endSession(
             sessionID: grant.sessionID,
@@ -108,13 +100,9 @@ import Testing
             )
         )
 
-        print("[Test] Session termination: PASS")
-
         authorizer.invalidate()
 
         #expect(authorizer.state == .unavailable)
-
-        print("[Test] Invalidation: PASS")
     }
 
     @Test func testEscalation() throws {
@@ -152,9 +140,7 @@ import Testing
             Issue.record(
                 "Capability escalation was accepted"
             )
-
         } catch SessionAuthorizationError.capabilityEscalation {
-            print("[Test] Capability escalation: PASS")
         }
 
         #expect(
@@ -164,8 +150,6 @@ import Testing
                     request: request
                 )
         )
-
-        print("[Test] Failed approval preserves state: PASS")
     }
 
     enum TestError: Error {

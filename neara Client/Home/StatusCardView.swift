@@ -13,8 +13,6 @@ import UIKit
 struct StatusCardView: View {
     let status: FriendlyStatus
     var showDetails: Bool = false
-    var nearlingSize: CGFloat = 120
-    var animated: Bool = true
 
     var body: some View {
         VStack(spacing: 8) {

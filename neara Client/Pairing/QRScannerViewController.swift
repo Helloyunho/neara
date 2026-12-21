@@ -125,9 +125,7 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
                 DispatchQueue.main.async { if granted { self?.startCapture() } }
             }
 
-        default:
-            // Show permission error.
-            break
+        default: break
         }
     }
 

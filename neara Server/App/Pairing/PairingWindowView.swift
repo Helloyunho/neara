@@ -33,8 +33,6 @@ struct PairingWindowView: View {
 
     private var finalizingStep: some View {
         VStack(spacing: 12) {
-//            NearlingView(mood: .searching, size: 80)
-
             ProgressView().controlSize(.small)
 
             Text(
@@ -55,8 +53,6 @@ struct PairingWindowView: View {
 
     private func pairedSuccessStep(deviceName: String) -> some View {
         VStack(spacing: 12) {
-//            NearlingView(mood: .celebrating, size: 112)
-
             Text("Paired with \(deviceName)!").font(.title3.weight(.semibold)).fontDesign(.rounded)
                 .multilineTextAlignment(.center)
 
@@ -68,8 +64,6 @@ struct PairingWindowView: View {
 
     private func approveDeviceStep(for request: PendingPairingRequest) -> some View {
         VStack(spacing: 12) {
-//            NearlingView(mood: .waiting, size: 80)
-
             Text("New pairing request").font(.subheadline).foregroundStyle(.secondary)
 
             Text(request.clientCard.deviceName).font(.title3.weight(.semibold)).fontDesign(.rounded)

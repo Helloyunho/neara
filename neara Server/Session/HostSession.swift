@@ -339,6 +339,16 @@ enum HostSessionError: Error {
     /// Where the Mac's screen sits in the video, when the picture has bars.
     private(set) var inputLetterbox: CanvasLetterbox?
     private var lastReportedMirrorDisplays: [MirrorDisplay]?
+    private var lastReportedDimmed = false
+
+    /// Whether the iPad or the Mac last asked for the mirrored display to be dark or lit.
+    private var wantsMirroredDisplayDimmed = false
+
+    /// Input is dropped while the session moves to another display.
+    private(set) var isSwitchingDisplay = false
+
+    /// Called when the picture changes for a reason other than an iPad's request.
+    @ObservationIgnored var onDisplayChanged: ((DisplayConfigurationApplied) -> Void)?
 
     var touchDevice: HIDVirtualDevice? { displayBundle?.touchDevice }
 
@@ -346,6 +356,8 @@ enum HostSessionError: Error {
     var isProvisioningKeyboard = false
 
     var captureStream: SCStream?
+    /// `SCStream` doesn't keep its delegate alive.
+    @ObservationIgnored var captureStreamDelegate: CaptureStreamDelegate?
     var captureOutput: DisplayCaptureOutput?
     var isVideoPaused = false
     var audioCaptureOutput: AudioCaptureOutput?
@@ -429,11 +441,103 @@ enum HostSessionError: Error {
     }
 
     func updatePrivacyCurtain(enabled: Bool) {
+        wantsMirroredDisplayDimmed = enabled
+
         if enabled, displaySource == .mirror, let displayID = displayBundle?.displayID {
             privacyCurtain.apply(displayID: displayID)
         } else {
             privacyCurtain.restore()
         }
+    }
+
+    /// Lights the mirrored display again at the request of someone at the Mac.
+    func restoreMirroredDisplay() {
+        updatePrivacyCurtain(enabled: false)
+
+        if let applied = reportDisplay(mirrorDisplays: mirrorDisplayList) {
+            onDisplayChanged?(applied)
+        }
+    }
+
+    /// Describes the current display for the iPad and remembers what it was told.
+    private func reportDisplay(mirrorDisplays: [MirrorDisplay]?) -> DisplayConfigurationApplied? {
+        guard let mode = currentDisplayMode else { return nil }
+
+        lastReportedMirrorDisplays = mirrorDisplays
+        lastReportedDimmed = isMirroredDisplayDimmed
+
+        return DisplayConfigurationApplied(
+            mode: mode, frameRate: currentFrameRate, maximumBitRate: currentMaximumBitRate,
+            codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
+            mirrorDisplays: mirrorDisplays, isHDR: currentIsHDR,
+            isMirroredDisplayDimmed: isMirroredDisplayDimmed)
+    }
+
+    /// Moves a session whose mirrored display was unplugged to the main one.
+    /// Waits first, because displays also drop out for a moment when they
+    /// wake or change resolution.
+    func replaceMissingMirroredDisplay() async {
+        try? await Task.sleep(for: .seconds(1))
+
+        await enqueueLifecycleOperation {
+            guard !self.isEnded, self.scope.isActive, self.isStarted,
+                let missing = self.mirroredDisplayID, CGDisplayIsOnline(missing) == 0,
+                let mode = self.currentDisplayMode
+            else { return }
+
+            NearaLog.display.info(
+                "Mirrored display \(missing, privacy: .public) is gone; moving to the main one")
+
+            self.isSwitchingDisplay = true
+            defer { self.isSwitchingDisplay = false }
+
+            let hadTouch = self.activePlan.touch
+            let hadAudio = self.activePlan.audio
+
+            await self.stopScreenCaptureAndWait(preserveTimebase: true)
+            await self.performDisableTouch()
+            await self.performDestroyDisplay()
+
+            self.mirrorDisplayID = nil
+            self.cachedStylusDisplayBounds = nil
+
+            do {
+                try await self.performCreateDisplay(mode: mode, frameRate: self.currentFrameRate)
+
+                if hadTouch { try self.performEnableTouch() }
+
+                try await self.performStartCapture(
+                    mode: mode, frameRate: self.currentFrameRate, includeAudio: hadAudio,
+                    bitratePreference: self.currentBitratePreference,
+                    hostCeiling: self.settings.maximumBitRate,
+                    codecCandidates: [self.currentCodec], wantsHDR: self.clientRequestsHDR)
+            } catch {
+                if !self.isEnded { self.onFatalError("No display left to mirror: \(error)") }
+                return
+            }
+
+            self.updatePrivacyCurtain(enabled: self.wantsMirroredDisplayDimmed)
+
+            if let applied = self.reportDisplay(mirrorDisplays: self.mirrorDisplayList) {
+                self.onDisplayChanged?(applied)
+            }
+        }
+    }
+
+    /// Capture stopped by itself: the display went away, or someone chose Stop
+    /// Sharing in the menu bar.
+    func captureDidStop(_ stoppedStream: ObjectIdentifier, reason: String) async {
+        func isCurrent() -> Bool {
+            !isEnded && captureStream.map(ObjectIdentifier.init) == stoppedStream
+        }
+
+        guard isCurrent() else { return }
+
+        NearaLog.video.error("Capture stopped: \(reason, privacy: .public)")
+
+        await replaceMissingMirroredDisplay()
+
+        if isCurrent() { onFatalError("Capture stopped: \(reason)") }
     }
 
     func applyDisplayConfiguration(_ request: DisplayConfigurationRequest) async throws
@@ -495,6 +599,7 @@ enum HostSessionError: Error {
 
             let displays = self.mirrorDisplayList
             self.lastReportedMirrorDisplays = displays
+            self.lastReportedDimmed = self.isMirroredDisplayDimmed
 
             return DisplayConfigurationApplied(
                 mode: applied.mode, frameRate: applied.frameRate,
@@ -563,7 +668,7 @@ enum HostSessionError: Error {
     }
 
     func applyHostBitrateCeiling(_ hostCeiling: Int) -> DisplayConfigurationApplied? {
-        guard !isEnded, isStarted, scope.isActive, let mode = currentDisplayMode else { return nil }
+        guard !isEnded, isStarted, scope.isActive else { return nil }
 
         let effectiveMaxBitRate = BitratePolicy.effectiveMaximumBitRate(
             for: currentBitratePreference, ceiling: hostCeiling)
@@ -573,20 +678,13 @@ enum HostSessionError: Error {
             currentMaximumBitRate = effectiveMaxBitRate
         }
 
-        let displays = mirrorDisplayList
-        lastReportedMirrorDisplays = displays
-
-        return DisplayConfigurationApplied(
-            mode: mode, frameRate: currentFrameRate, maximumBitRate: effectiveMaxBitRate,
-            codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
-            mirrorDisplays: displays, isHDR: currentIsHDR,
-            isMirroredDisplayDimmed: isMirroredDisplayDimmed)
+        return reportDisplay(mirrorDisplays: mirrorDisplayList)
     }
 
     func handleScreenParametersChanged(mirrorDisplays: [MirrorDisplay])
         -> DisplayConfigurationApplied?
     {
-        guard !isEnded, isStarted, scope.isActive, let mode = currentDisplayMode else { return nil }
+        guard !isEnded, isStarted, scope.isActive else { return nil }
 
         cachedStylusDisplayBounds = nil
         if let bundle = displayBundle {
@@ -594,22 +692,26 @@ enum HostSessionError: Error {
         }
 
         if displaySource == .mirror {
-            Task { @MainActor [weak self] in await self?.updateMirrorStreamLetterbox() }
+            let isMissing = mirroredDisplayID.map { CGDisplayIsOnline($0) == 0 } ?? false
+
+            Task { @MainActor [weak self] in
+                if isMissing {
+                    await self?.replaceMissingMirroredDisplay()
+                } else {
+                    await self?.updateMirrorStreamLetterbox()
+                }
+            }
         }
 
-        guard displaySource == .mirror, lastReportedMirrorDisplays != mirrorDisplays else {
-            return nil
-        }
+        guard displaySource == .mirror,
+            lastReportedMirrorDisplays != mirrorDisplays
+                || lastReportedDimmed != isMirroredDisplayDimmed
+        else { return nil }
 
-        lastReportedMirrorDisplays = mirrorDisplays
         NearaLog.display.info(
-            "Mirror display list changed (\(mirrorDisplays.count, privacy: .public) displays)")
+            "Mirrored displays changed (\(mirrorDisplays.count, privacy: .public) displays)")
 
-        return DisplayConfigurationApplied(
-            mode: mode, frameRate: currentFrameRate, maximumBitRate: currentMaximumBitRate,
-            codec: currentCodec, source: displaySource, mirroredDisplayID: mirroredDisplayID,
-            mirrorDisplays: mirrorDisplays, isHDR: currentIsHDR,
-            isMirroredDisplayDimmed: isMirroredDisplayDimmed)
+        return reportDisplay(mirrorDisplays: mirrorDisplays)
     }
 
     func end() async {

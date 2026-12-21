@@ -33,7 +33,7 @@ struct AudioConfiguration: Equatable, Sendable {
         var head = Data(capacity: 19)
         head.append(opusHeadSignature)  // 8 bytes: "OpusHead"
         head.append(1)  // version
-        head.append(channelCount)  // channel count
+        head.append(channelCount)
         head.append(contentsOf: [0x38, 0x01])  // pre-skip: 312 samples LE
         var rateLE = sampleRate.littleEndian
         withUnsafeBytes(of: &rateLE) { head.append(contentsOf: $0) }

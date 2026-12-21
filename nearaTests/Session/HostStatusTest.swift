@@ -92,7 +92,5 @@ import Testing
             oneBadge.isVisible,
             "HostMenuBarBadge is visible at 1"
         )
-
-        print("[HostStatus] ALL CHECKS PASSED")
     }
 }

@@ -153,9 +153,9 @@ struct MacCardView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.name).font(.headline).fontDesign(.rounded).foregroundStyle(.primary)
-                        .lineLimit(2).multilineTextAlignment(.leading)
+                        .lineLimit(1)
 
-                    Text(subtitleText).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    Text(subtitleText).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
 
                     if let secondaryAddressText {
                         Text(secondaryAddressText).font(.caption.monospaced()).foregroundStyle(
@@ -163,13 +163,14 @@ struct MacCardView: View {
                         ).lineLimit(1)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-            }.padding(18).frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
-                .background(
-                    Color(uiColor: .secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                ).overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(
-                        Color.primary.opacity(0.08), lineWidth: 1))
+            }.padding(18).frame(
+                maxWidth: .infinity, minHeight: 148, maxHeight: .infinity, alignment: .topLeading
+            ).background(
+                Color(uiColor: .secondarySystemGroupedBackground),
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            ).overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(
+                    Color.primary.opacity(0.08), lineWidth: 1))
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityLabel(
             accessibilityDescription
         ).accessibilityHint(accessibilityHintText).contextMenu { contextMenuContent }

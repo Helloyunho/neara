@@ -29,8 +29,6 @@ import Testing
         try testSessionPayloadLimits()
         try testEndOfStream()
         try testBufferBoundary()
-
-        print("[FramerTest] All framing tests passed")
     }
 
     private static func makeDiagnostic(
@@ -58,8 +56,6 @@ import Testing
         #expect(messages[0].type == .diagnostic)
         #expect(messages[0].payload == payload)
         #expect(messages[0].sequenceNumber == 1)
-
-        print("[FramerTest] Valid message: PASS")
     }
 
     private static func testEverySplitBoundary() throws {
@@ -88,8 +84,6 @@ import Testing
                 secondMessages[0].payload == payload
             )
         }
-
-        print("[FramerTest] Every two-chunk boundary: PASS")
     }
 
     private static func testByteByByte() throws {
@@ -111,8 +105,6 @@ import Testing
 
         #expect(received.count == 1)
         #expect(received[0].payload == payload)
-
-        print("[FramerTest] Byte-by-byte fragmentation: PASS")
     }
 
     private static func testCoalescedMessages() throws {
@@ -139,8 +131,6 @@ import Testing
         #expect(messages[0].payload == payloadA)
         #expect(messages[1].payload == payloadB)
         #expect(messages[2].payload == payloadC)
-
-        print("[FramerTest] Coalesced messages: PASS")
     }
 
     private static func expectRejected(
@@ -152,10 +142,6 @@ import Testing
         do {
             _ = try framer.feed(bytes)
         } catch {
-            print(
-                "[FramerTest] \(name): PASS",
-                "(\(error))"
-            )
 
             return
         }
@@ -380,8 +366,6 @@ import Testing
             let framer = StreamFramer()
 
             try framer.finish()
-
-            print("[FramerTest] Empty EOF accepted: PASS")
         }
 
         // Complete message followed by EOF.
@@ -394,8 +378,6 @@ import Testing
             #expect(messages.count == 1)
 
             try framer.finish()
-
-            print("[FramerTest] Clean EOF accepted: PASS")
         }
 
         // Every incomplete prefix must fail at EOF.
@@ -419,8 +401,6 @@ import Testing
                 "Truncated EOF at offset \(split)"
             )
         }
-
-        print("[FramerTest] Truncated EOF rejected: PASS")
     }
 
     private static func testBufferBoundary() throws {
@@ -459,8 +439,6 @@ import Testing
 
         #expect(messages.isEmpty)
 
-        print("[FramerTest] Maximum incomplete frame buffered: PASS")
-
         // An append exceeding the combined buffer cap.
 
         let excess = Data(
@@ -471,7 +449,6 @@ import Testing
         do {
             _ = try framer.feed(excess)
         } catch StreamFramerError.bufferOverflow {
-            print("[FramerTest] Combined buffer limit enforced: PASS")
 
             let completed = try framer.feed(
                 Data(bytes.suffix(1))
@@ -481,8 +458,6 @@ import Testing
             #expect(completed[0].payload == payload)
 
             try framer.finish()
-
-            print("[FramerTest] Rejected append preserved buffer: PASS")
 
             return
         }

@@ -24,8 +24,6 @@ import Testing
         try testTrustedDeviceBinding()
         try testPairingCards()
         try testPairingInvitations()
-
-        print("[TrustTest] All tests passed")
     }
 
     private static func testIdentityContinuity() throws {
@@ -59,8 +57,6 @@ import Testing
             certificateFingerprint: certificateFingerprint
         )
 
-        print("[TrustTest] Original identity accepted: PASS")
-
         do {
             try IdentityContinuity.verify(
                 record: record,
@@ -73,7 +69,6 @@ import Testing
                 "Replacement key"
             )
         } catch IdentityContinuityError.publicKeyChanged {
-            print("[TrustTest] Replacement key rejected: PASS")
         }
 
         do {
@@ -88,7 +83,6 @@ import Testing
                 "Replacement certificate"
             )
         } catch IdentityContinuityError.certificateChanged {
-            print("[TrustTest] Replacement certificate rejected: PASS")
         }
 
         do {
@@ -103,7 +97,6 @@ import Testing
                 "Incorrect identity role"
             )
         } catch IdentityContinuityError.roleMismatch {
-            print("[TrustTest] Identity role mismatch rejected: PASS")
         }
     }
 
@@ -144,8 +137,6 @@ import Testing
             localFingerprint: localFingerprint
         )
 
-        print("[TrustTest] Valid trusted device accepted: PASS")
-
         do {
             try device.validate(
                 localRole: .client,
@@ -159,7 +150,6 @@ import Testing
                 "Trust transferred to new identity"
             )
         } catch TrustedDeviceError.localIdentityMismatch {
-            print("[TrustTest] Trust transfer rejected: PASS")
         }
 
         do {
@@ -172,14 +162,11 @@ import Testing
                 "Same-role trusted device"
             )
         } catch TrustedDeviceError.invalidPeerRole {
-            print("[TrustTest] Same-role device rejected: PASS")
         }
     }
 
     private static func testPairingCards() throws {
         try makeHostCard().validate()
-
-        print("[TrustTest] Valid host card: PASS")
 
         let invalidCards: [(String, PairingCard)] = [
             (
@@ -206,7 +193,6 @@ import Testing
 
                 throw TestError.unexpectedAcceptance(name)
             } catch PairingCardError.invalidEndpoint {
-                print("[TrustTest] \(name) rejected: PASS")
             }
         }
 
@@ -230,7 +216,6 @@ import Testing
                 "Client endpoint"
             )
         } catch PairingCardError.invalidEndpoint {
-            print("[TrustTest] Client endpoint rejected: PASS")
         }
     }
 
@@ -243,16 +228,12 @@ import Testing
 
         try invitation.validate()
 
-        print("[TrustTest] Valid invitation: PASS")
-
         let incorrectIDAccepted = manager.consume(
             invitationID: UUID(),
             secret: invitation.secret
         )
 
         #expect(!incorrectIDAccepted)
-
-        print("[TrustTest] Incorrect invitation ID rejected: PASS")
 
         var wrongSecret = invitation.secret
         wrongSecret[wrongSecret.startIndex] ^= 0xFF
@@ -264,13 +245,9 @@ import Testing
 
         #expect(!incorrectSecretAccepted)
 
-        print("[TrustTest] Incorrect secret rejected: PASS")
-
         #expect(
             manager.activeInvitation == invitation
         )
-
-        print("[TrustTest] Invalid attempts preserve invitation: PASS")
 
         let consumed = manager.consume(
             invitationID: invitation.invitationID,
@@ -280,16 +257,12 @@ import Testing
         #expect(consumed)
         #expect(manager.activeInvitation == nil)
 
-        print("[TrustTest] Valid invitation consumed: PASS")
-
         let replayAccepted = manager.consume(
             invitationID: invitation.invitationID,
             secret: invitation.secret
         )
 
         #expect(!replayAccepted)
-
-        print("[TrustTest] Invitation replay rejected: PASS")
 
         let oldInvitation = try manager.create(
             hostCard: makeHostCard()
@@ -310,8 +283,6 @@ import Testing
             manager.activeInvitation == newInvitation
         )
 
-        print("[TrustTest] Superseded invitation rejected: PASS")
-
         let expiredInvitation = PairingInvitation(
             version: 1,
             invitationID: UUID(),
@@ -328,7 +299,6 @@ import Testing
                 "Expired invitation"
             )
         } catch PairingInvitationError.expired {
-            print("[TrustTest] Expired invitation rejected: PASS")
         }
     }
 }

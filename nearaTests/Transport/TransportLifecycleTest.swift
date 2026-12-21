@@ -25,21 +25,17 @@ import Testing
             sessionID: UUID()
         )
 
-        // Test 1: No authenticated transport.
+        // No authenticated transport.
 
         #expect(!fence.activate(sessionA))
 
-        print("[TransportTest] Unbound activation rejected: PASS")
-
-        // Test 2: Transport started, but not authenticated.
+        // Transport started, but not authenticated.
 
         let generationA = fence.beginTransport()
 
         #expect(!fence.activate(sessionA))
 
-        print("[TransportTest] Pre-auth activation rejected: PASS")
-
-        // Test 3: Bind authenticated connection.
+        // Bind authenticated connection.
 
         #expect(
             fence.bindConnection(
@@ -50,9 +46,7 @@ import Testing
 
         #expect(fence.activate(sessionA))
 
-        print("[TransportTest] Authenticated activation: PASS")
-
-        // Test 4: Disconnect immediately revokes access.
+        // Disconnect immediately revokes access.
 
         fence.closeTransport(
             generation: generationA
@@ -61,9 +55,7 @@ import Testing
         #expect(!fence.isActive(sessionA))
         #expect(!fence.activate(sessionA))
 
-        print("[TransportTest] Activation after disconnect rejected: PASS")
-
-        // Test 5: Stale authentication callback.
+        // Stale authentication callback.
 
         #expect(
             !fence.bindConnection(
@@ -72,9 +64,7 @@ import Testing
             )
         )
 
-        print("[TransportTest] Stale authentication rejected: PASS")
-
-        // Test 6: Start an independent transport.
+        // Start an independent transport.
 
         let generationB = fence.beginTransport()
 
@@ -94,15 +84,13 @@ import Testing
             )
         )
 
-        // Test 7: Old connection cannot activate.
+        // Old connection cannot activate.
 
         #expect(!fence.activate(sessionA))
 
         #expect(fence.activate(sessionB))
 
-        print("[TransportTest] Old connection activation rejected: PASS")
-
-        // Test 8: Old failure callback cannot close B.
+        // Old failure callback cannot close B.
 
         fence.closeTransport(
             generation: generationA
@@ -115,9 +103,7 @@ import Testing
 
         #expect(fence.isActive(sessionB))
 
-        print("[TransportTest] Stale transport cleanup isolated: PASS")
-
-        // Test 9: Session-only revocation.
+        // Session-only revocation.
 
         fence.revoke(sessionB)
 
@@ -128,9 +114,7 @@ import Testing
 
         #expect(fence.activate(nextSession))
 
-        print("[TransportTest] Connection preserved across sessions: PASS")
-
-        // Test 10: Explicit complete shutdown.
+        // Explicit complete shutdown.
 
         fence.closeAllTransports()
 
@@ -140,7 +124,5 @@ import Testing
         #expect(
             !fence.isCurrentTransport(generationB)
         )
-
-        print("[TransportTest] Complete transport shutdown: PASS")
     }
 }

@@ -212,7 +212,7 @@ import Testing
             #expect(receiver.receive(message, displayBounds: bounds, now: instant))
         }
 
-        // 1. Enter proximity + hover move at center
+        // Enter proximity + hover move at center
         try send(
             StylusInput(
                 flags: [.inRange],
@@ -256,7 +256,7 @@ import Testing
             Issue.record("Expected hover move point")
         }
 
-        // 2. First tip down
+        // First tip down
         try send(
             StylusInput(
                 flags: [.tip, .inRange],
@@ -293,7 +293,7 @@ import Testing
             Issue.record("Expected down point")
         }
 
-        // 3. Drag + Tip up + quick second tap (clickCount == 2)
+        // Drag + Tip up + quick second tap (clickCount == 2)
         try send(
             StylusInput(
                 flags: [.tip, .inRange, .barrelSwitch],
@@ -352,7 +352,7 @@ import Testing
             Issue.record("Expected second tap with clickCount 2")
         }
 
-        // 4. Release while tip down emits .up + leave proximity
+        // Release while tip down emits .up + leave proximity
         receiver.release(displayBounds: bounds)
         #expect(!receiver.isInRange)
         #expect(!receiver.isTipDown)

@@ -191,7 +191,5 @@ import Testing
             !mismatchedNonce.matchesIdentity(of: modern),
             "matchesIdentity rejects differing nonce"
         )
-
-        print("[HelloCompatibility] ALL CHECKS PASSED")
     }
 }

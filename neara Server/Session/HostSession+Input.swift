@@ -16,6 +16,8 @@ extension HostSession {
     // MARK: - Private Methods
 
     private func activePointerDisplayBundle() throws -> SessionDisplay? {
+        if isSwitchingDisplay { return nil }
+
         if (!isStarted || isStarting) && !isEnded && grant.grantedCapabilities.contains(.touchInput)
             && remoteTouchAdmission == nil && !touchDispatchFailed
         {

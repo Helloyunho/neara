@@ -378,7 +378,9 @@ extension ClientController {
 
     func startFileReceiver(scope: SessionWorkScope) throws {
         let context = scope.context
-        let receiver = ClientFileReceiver()
+        let receiver = ClientFileReceiver { [weak self] status in
+            self?.sendFileStatus(status, context: context)
+        }
 
         let adopted = sessionResources.adopt(receiver, scope: scope) { [weak self] receiver in
             receiver.close()
@@ -394,6 +396,17 @@ extension ClientController {
 
         NearaLog.session.info(
             "File receiver started: \(context.sessionID.uuidString, privacy: .public)")
+    }
+
+    private func sendFileStatus(_ status: FileStatus, context: SessionContext) {
+        do {
+            try sendSessionMessage(
+                .control(.clientFileStatus, payload: try status.serialize()),
+                connectionID: context.connectionID, sessionID: context.sessionID)
+        } catch {
+            NearaLog.session.error(
+                "File status not sent: \(String(describing: error), privacy: .public)")
+        }
     }
 
     func stopFileReceiver() {

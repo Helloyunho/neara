@@ -142,7 +142,5 @@ import Testing
                 && other.rawDetail == "unexpected_eof",
             "other"
         )
-
-        print("[FriendlyStatus] ALL CHECKS PASSED")
     }
 }

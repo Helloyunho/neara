@@ -63,8 +63,6 @@ enum DeviceIdentityStoreError: Error {
         let privateKey = try DeviceKeyStore.load()
         let certificate = try DeviceCertificateStore.load(role: role)
 
-        // CASE 1: Previously provisioned identity.
-
         if let record {
             guard let privateKey else { throw IdentityContinuityError.missingPrivateKey }
             guard let certificate else { throw IdentityContinuityError.missingCertificate }
@@ -80,18 +78,14 @@ enum DeviceIdentityStoreError: Error {
             return identity
         }
 
-        // CASE 2: Existing identity from an older
-        // Neara version, without provisioning record.
-
+        // Older versions didn't save a provisioning record.
         if let privateKey, let certificate {
             let identity = try loadExistingIdentity(
                 privateKey: privateKey, certificate: certificate, role: role)
             let newRecord = try IdentityContinuity.makeRecord(
                 privateKey: privateKey, certificate: certificate, role: role)
 
-            // Validate any existing trust before
-            // adopting the identity.
-
+            // Throws if the paired devices belong to another identity.
             _ = try TrustedDeviceStore.loadDirectory(
                 localRole: role, localFingerprint: newRecord.certificateFingerprint)
 
@@ -102,8 +96,6 @@ enum DeviceIdentityStoreError: Error {
             return identity
         }
 
-        // CASE 3: Identity missing or incomplete.
-
         guard try TrustedDeviceStore.storedDeviceCount(localRole: role) == 0 else {
             throw IdentityContinuityError.orphanedTrust
         }
@@ -111,8 +103,6 @@ enum DeviceIdentityStoreError: Error {
         guard certificate == nil else {
             throw IdentityContinuityError.incompleteIdentity
         }
-
-        // CASE 4: Genuine initial provisioning.
 
         let identity = try provisionOrLoadIdentity(role: role)
         let newPrivateKey = try self.privateKey(from: identity)

@@ -37,8 +37,6 @@ import Testing
             resources.context == sessionA
         )
 
-        print("[ResourcesTest] Scope creation: PASS")
-
         var cleanupOrder: [String] = []
 
         resources.registerCleanup(context: sessionA) {
@@ -76,8 +74,6 @@ import Testing
 
         #expect(task.isCancelled)
 
-        print("[ResourcesTest] Task cancellation requested: PASS")
-
         #expect(
             cleanupOrder == [
                 "sender",
@@ -86,15 +82,11 @@ import Testing
             ]
         )
 
-        print("[ResourcesTest] Reverse cleanup order: PASS")
-
         resources.end(sessionA)
         resources.endAll()
         resources.endAll()
 
         #expect(cleanupOrder.count == 3)
-
-        print("[ResourcesTest] Idempotent cleanup: PASS")
 
         var staleCleanupCount = 0
 
@@ -121,7 +113,6 @@ import Testing
 
         #expect(staleTask.isCancelled)
 
-        print("[ResourcesTest] Stale resource rejected: PASS")
         try resources.begin(sessionB)
 
         var sessionBCleanupCount = 0
@@ -139,13 +130,9 @@ import Testing
 
         #expect(sessionBCleanupCount == 0)
 
-        print("[ResourcesTest] Stale cleanup isolation: PASS")
-
         resources.end(sessionB)
 
         #expect(resources.context == nil)
         #expect(sessionBCleanupCount == 1)
-
-        print("[ResourcesTest] Replacement scope cleanup: PASS")
     }
 }

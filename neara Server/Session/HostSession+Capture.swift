@@ -13,6 +13,17 @@ import Foundation
 import ScreenCaptureKit
 import os
 
+/// Reports a stream that stops without being asked to.
+nonisolated final class CaptureStreamDelegate: NSObject, SCStreamDelegate {
+    private let onStop: @Sendable (ObjectIdentifier, String) -> Void
+
+    init(onStop: @escaping @Sendable (ObjectIdentifier, String) -> Void) { self.onStop = onStop }
+
+    func stream(_ stream: SCStream, didStopWithError error: any Error) {
+        onStop(ObjectIdentifier(stream), String(describing: error))
+    }
+}
+
 // MARK: - Resource actions
 
 extension HostSession {
@@ -442,7 +453,14 @@ extension HostSession {
                 output.setPaused(isVideoPaused)
                 newOutput = output
 
-                let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
+                let streamDelegate = CaptureStreamDelegate {
+                    [weak hostSession = self] stream, reason in
+                    Task { @MainActor [weak hostSession] in
+                        await hostSession?.captureDidStop(stream, reason: reason)
+                    }
+                }
+                let stream = SCStream(
+                    filter: filter, configuration: configuration, delegate: streamDelegate)
 
                 try stream.addStreamOutput(
                     output, type: .screen,
@@ -501,6 +519,7 @@ extension HostSession {
                 currentIsHDR = output.isHDR
                 audioCaptureOutput = newAudioOutput
                 captureStream = stream
+                captureStreamDelegate = streamDelegate
                 activePlan.audio = (newAudioOutput != nil)
 
                 captureTask = nil
@@ -563,6 +582,7 @@ extension HostSession {
         let audioOutput = audioCaptureOutput
 
         captureStream = nil
+        captureStreamDelegate = nil
         captureOutput = nil
         audioCaptureOutput = nil
         captureTask = nil

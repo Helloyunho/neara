@@ -117,7 +117,5 @@ import Testing
             ) == .busy(deviceName: "iPad Air"),
             "offWithSeveralActiveNamesFirst"
         )
-
-        print("[ConcurrentSessionPolicy] ALL CHECKS PASSED")
     }
 }

@@ -7,7 +7,7 @@
 
 // Configuration settings file format documentation can be found at:
 // https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
-CURRENT_PROJECT_VERSION = 28
+CURRENT_PROJECT_VERSION = 33
 
 // Copy Local.xcconfig.example to Local.xcconfig to set your own DEVELOPMENT_TEAM
 // (and optionally override BUNDLE_ID_PREFIX) without modifying tracked project files.

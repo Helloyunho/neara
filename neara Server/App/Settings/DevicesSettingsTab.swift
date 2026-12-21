@@ -254,8 +254,6 @@ struct DevicesSettingsTab: View {
         Group {
             if devices.isEmpty {
                 VStack(spacing: 8) {
-//                    NearlingView(mood: .sleepy, size: 76)
-
                     Text("No trusted devices yet").font(.headline).fontDesign(.rounded)
 
                     Text("Choose \"Pair a new device...\" from the neara menu bar icon to pair one.")

@@ -241,7 +241,5 @@ import Testing
             decoded == roundTripDevice,
             "codableRoundTrip preserves all TrustedDevice fields"
         )
-
-        print("[TrustedDeviceDirectory] ALL CHECKS PASSED")
     }
 }

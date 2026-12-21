@@ -418,7 +418,5 @@ import Testing
             ),
             "stragglers stop draining after the window"
         )
-
-        print("[SessionControlMessages] ALL CHECKS PASSED")
     }
 }

@@ -64,6 +64,15 @@ struct SessionSettingsView: View {
 
             if controller.currentPeerPreferences.displaySource == .mirror {
                 Toggle("Dim Mac display", isOn: dimMirroredDisplayBinding)
+
+                if controller.currentPeerPreferences.dimMirroredDisplay,
+                    controller.appliedDisplayConfiguration?.isMirroredDisplayDimmed == false
+                {
+                    Label(
+                        "Your Mac's display isn't dimmed.",
+                        systemImage: "exclamationmark.triangle"
+                    ).font(.footnote).foregroundStyle(.orange)
+                }
             }
 
             Picker("Frame rate", selection: frameRateBinding) {

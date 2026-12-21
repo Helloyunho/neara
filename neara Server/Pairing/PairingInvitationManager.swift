@@ -33,7 +33,6 @@ import Foundation
     // MARK: - Methods
 
     func create(hostCard: PairingCard) throws -> PairingInvitation {
-        // Invalidate any previous invitation.
         invalidate()
 
         let invitation = PairingInvitation(

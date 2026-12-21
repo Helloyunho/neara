@@ -37,6 +37,15 @@ struct FileTransferOverlay: View {
         }
     }
 
+    /// Takes touches in a full-size area without making the row any taller.
+    private func closeButton(_ label: LocalizedStringKey, action: @escaping () -> Void) -> some View
+    {
+        Button(action: action) {
+            Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.7))
+                .frame(width: 44, height: 44).contentShape(.rect)
+        }.buttonStyle(.plain).padding(-12).accessibilityLabel(label)
+    }
+
     private func outgoingRow(_ item: ClientFileSender.Item, sender: ClientFileSender) -> some View {
         HStack(spacing: 10) {
             icon(for: item.phase)
@@ -50,11 +59,7 @@ struct FileTransferOverlay: View {
             Spacer(minLength: 8)
 
             if !item.isFinished {
-                Button {
-                    sender.cancel(item.id)
-                } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.7))
-                }.buttonStyle(.plain).accessibilityLabel("Cancel sending")
+                closeButton("Cancel sending") { sender.cancel(item.id) }
             }
         }
     }
@@ -76,7 +81,7 @@ struct FileTransferOverlay: View {
                 switch item.phase {
                 case .receiving:
                     Text(Int64(item.received), format: .byteCount(style: .file)).font(.caption)
-                case .done: Text("Received from Mac").font(.caption)
+                case .done: Text("Saved to neara in the Files app").font(.caption)
                 case .failed: Text("Couldn't receive").font(.caption)
                 }
             }.foregroundStyle(.white)
@@ -87,14 +92,12 @@ struct FileTransferOverlay: View {
                 ShareLink(item: url) {
                     Image(systemName: "square.and.arrow.up").font(.callout.weight(.semibold))
                         .foregroundStyle(.white)
-                }.buttonStyle(.plain).accessibilityLabel("Save or share \(item.name)")
+                }.buttonStyle(.plain).accessibilityLabel("Share \(item.name)")
             }
 
-            Button {
+            closeButton(item.phase == .receiving ? "Cancel receiving" : "Dismiss") {
                 receiver.dismiss(item.id)
-            } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.7))
-            }.buttonStyle(.plain).accessibilityLabel("Dismiss")
+            }
         }
     }
 

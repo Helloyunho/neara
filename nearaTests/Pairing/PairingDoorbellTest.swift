@@ -284,7 +284,5 @@ import Testing
         } catch PairingDoorbellError.invalidDeviceName {
             try check(true, "Control char in deviceName rejected")
         }
-
-        print("[PairingDoorbell] ALL CHECKS PASSED")
     }
 }

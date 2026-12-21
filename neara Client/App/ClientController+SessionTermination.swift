@@ -261,7 +261,6 @@ extension ClientController {
 
             try termination.validate(against: grant)
 
-            // Preserve our own termination state.
             NearaLog.session.info("Simultaneous termination")
 
         default: throw SessionAuthorizationError.invalidState

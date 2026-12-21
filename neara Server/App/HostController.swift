@@ -126,6 +126,7 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
     var identityState: IdentityInitializationState = .idle
     var unlockIdentityRetryObserver: NSObjectProtocol?
     var screenParametersObserver: NSObjectProtocol?
+    var screensWakeObserver: NSObjectProtocol?
 
     var trustedDeviceDirectory = TrustedDeviceDirectory()
 
@@ -204,6 +205,12 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
 
         screenParametersObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.handleScreenParametersChanged() }
+        }
+
+        screensWakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in self?.handleScreenParametersChanged() }
         }

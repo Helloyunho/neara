@@ -142,9 +142,6 @@ extension OnScreenKeyboardUIView {
             return
         }
 
-        // Keep the existing row and column
-        // positioning code below.
-
         for (index, row) in rows.enumerated() {
             let totalWidth =
                 row.reduce(CGFloat.zero) { $0 + CGFloat($1.width) * unitWidth } + spacing

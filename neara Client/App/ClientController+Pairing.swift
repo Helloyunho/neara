@@ -239,9 +239,7 @@ extension ClientController {
 
             case .diagnostic: break
 
-            default:
-                // Desktop traffic remains disabled.
-                break
+            default: break
             }
 
         case .terminated(let connectionID, let wasAuthenticated, let reason):

@@ -235,7 +235,5 @@ import Testing
             windowEstimator.bestRttMicros == 10_000 && windowEstimator.offsetMicros == 995_000,
             "Estimator ignores inverted client timestamps"
         )
-
-        print("[LatencyProbe] ALL CHECKS PASSED")
     }
 }

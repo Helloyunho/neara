@@ -206,3 +206,33 @@ import Testing
         #expect(try files(in: directory) == ["_.._evil"])
     }
 }
+
+@MainActor @Suite struct HostFileSenderTest {
+    @Test func fileStoppedOnTheIPadLetsTheNextOneStart() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let urls = ["one.txt", "two.txt"].map(directory.appendingPathComponent)
+        for url in urls { try Data("hello".utf8).write(to: url) }
+
+        var sent: [MessageType] = []
+        let sender = HostFileSender { type, _ in
+            sent.append(type)
+            return true
+        }
+
+        sender.add(urls)
+        sender.handle(FileStatus(transferID: sender.items[0].id, state: .accepted))
+        sender.handle(FileStatus(transferID: sender.items[0].id, state: .failed))
+
+        #expect(sender.items[0].phase == .failed(.failed))
+        #expect(sent == [.hostFileOffer, .hostFileChunk, .hostFileOffer])
+
+        sender.handle(FileStatus(transferID: sender.items[1].id, state: .accepted))
+        sender.handle(FileStatus(transferID: sender.items[1].id, state: .completed))
+
+        #expect(sender.items[1].phase == .done)
+    }
+}

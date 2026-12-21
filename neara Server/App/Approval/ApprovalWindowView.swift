@@ -53,12 +53,6 @@ struct ApprovalWindowView: View {
             let pending = controller.approvalLedger.pending
             if !pending.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-//                    HStack {
-//                        Spacer()
-//                        NearlingView(mood: .waiting, size: 72)
-//                        Spacer()
-//                    }
-
                     if pending.count > 1 {
                         Text("\(pending.count) pending requests").font(.caption.weight(.medium))
                             .foregroundStyle(.secondary).frame(

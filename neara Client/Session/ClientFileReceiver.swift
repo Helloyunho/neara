@@ -8,8 +8,8 @@
 import Foundation
 import os
 
-/// Receives files sent from the Mac into a temporary inbox so the user can
-/// save or share them on the iPad.
+/// Receives files sent from the Mac into neara's folder in the Files app, where
+/// they stay after the session. Unfinished files wait in a staging folder.
 @MainActor @Observable final class ClientFileReceiver {
     // MARK: - Types
 
@@ -39,6 +39,8 @@ import os
     // MARK: - Private Properties
 
     @ObservationIgnored private let directory: URL
+    @ObservationIgnored private let staging: URL
+    @ObservationIgnored private let sendStatus: (FileStatus) -> Void
     @ObservationIgnored private var transfer: Transfer?
 
     // MARK: - Properties
@@ -48,10 +50,17 @@ import os
     // MARK: - Initialization
 
     init(
-        directory: URL = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "neara-received", isDirectory: true)
+        directory: URL = .documentsDirectory,
+        staging: URL = .temporaryDirectory.appending(
+            path: "neara-received", directoryHint: .isDirectory),
+        sendStatus: @escaping (FileStatus) -> Void
     ) {
         self.directory = directory
+        self.staging = staging
+        self.sendStatus = sendStatus
+
+        // Left behind if the app was killed in the middle of a transfer.
+        try? FileManager.default.removeItem(at: staging)
     }
 
     isolated deinit { close() }
@@ -123,8 +132,10 @@ import os
         }
 
         do {
-            try FileManager.default.createDirectory(
-                at: directory, withIntermediateDirectories: true)
+            for folder in [directory, staging] {
+                try FileManager.default.createDirectory(
+                    at: folder, withIntermediateDirectories: true)
+            }
         } catch { return FileStatus(transferID: offer.transferID, state: .failed) }
 
         let available =
@@ -135,7 +146,7 @@ import os
             return FileStatus(transferID: offer.transferID, state: .tooLarge)
         }
 
-        let partURL = directory.appendingPathComponent(".\(offer.transferID.uuidString).neara-part")
+        let partURL = staging.appendingPathComponent("\(offer.transferID.uuidString).neara-part")
 
         guard FileManager.default.createFile(atPath: partURL.path, contents: nil),
             let handle = try? FileHandle(forWritingTo: partURL)
@@ -187,19 +198,18 @@ import os
         items.removeAll { $0.id == id }
     }
 
+    /// Hides a finished file, which stays in the Files app, or stops one that
+    /// is still arriving and tells the Mac to move on.
     func dismiss(_ id: UUID) {
-        if let index = items.firstIndex(where: { $0.id == id }) {
-            let item = items.remove(at: index)
-            if case .done(let url) = item.phase { try? FileManager.default.removeItem(at: url) }
-        }
+        let isArriving = transfer?.id == id
+
+        cancel(id)
+
+        if isArriving { sendStatus(FileStatus(transferID: id, state: .failed)) }
     }
 
     func close() {
         if let id = transfer?.id { cancel(id) }
-
-        for item in items {
-            if case .done(let url) = item.phase { try? FileManager.default.removeItem(at: url) }
-        }
 
         items.removeAll()
     }

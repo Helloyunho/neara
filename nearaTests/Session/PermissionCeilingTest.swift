@@ -149,7 +149,5 @@ import Testing
                 "Unknown capability bits throws unknownCapabilities"
             )
         }
-
-        print("[PermissionCeiling] ALL CHECKS PASSED")
     }
 }

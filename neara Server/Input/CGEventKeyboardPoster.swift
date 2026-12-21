@@ -175,7 +175,6 @@ import os
         let newKeys = translated.keys
         let newConsumer = translated.consumerUsages.min()
 
-        // Release keys no longer held.
         let releasedKeys = heldKeys.subtracting(newKeys).sorted()
         let currentFlags = Self.cgFlags(for: heldModifiers)
         for usage in releasedKeys {
@@ -184,14 +183,12 @@ import os
             }
         }
 
-        // Release previous media key if changed.
         if let oldConsumer = heldConsumerUsage, oldConsumer != newConsumer,
             let nxKey = Self.consumerToNXKeyType[oldConsumer]
         {
             postMediaKey(nxKeyType: nxKey, keyDown: false)
         }
 
-        // Update modifiers.
         if newModifiers != heldModifiers {
             let changed = heldModifiers ^ newModifiers
             let updatedFlags = Self.cgFlags(for: newModifiers)
@@ -201,7 +198,6 @@ import os
             heldModifiers = newModifiers
         }
 
-        // Press newly pressed keys.
         let pressedKeys = newKeys.subtracting(heldKeys).sorted()
         let activeFlags = Self.cgFlags(for: heldModifiers)
         for usage in pressedKeys {
@@ -210,7 +206,6 @@ import os
             }
         }
 
-        // Press new media key if changed.
         if let consumer = newConsumer, consumer != heldConsumerUsage {
             if let nxKey = Self.consumerToNXKeyType[consumer] {
                 postMediaKey(nxKeyType: nxKey, keyDown: true)

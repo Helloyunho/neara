@@ -110,7 +110,5 @@ import Testing
             ],
             "Ending session releases keyboard/audio/touch before destroying display"
         )
-
-        print("[HostSessionPlan] ALL CHECKS PASSED")
     }
 }

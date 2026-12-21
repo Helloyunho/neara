@@ -22,10 +22,6 @@ import Testing
         do {
             try operation()
         } catch {
-            print(
-                "[ControlTest] \(name): PASS",
-                "(\(error))"
-            )
 
             return
         }
@@ -43,8 +39,6 @@ import Testing
         try testGrantValidation()
         try testDenialValidation()
         try testTerminationValidation()
-
-        print("[ControlTest] All control tests passed")
     }
 
     private static func testMalformedRequests() throws {
@@ -64,8 +58,6 @@ import Testing
         )
 
         #expect(decoded == validRequest)
-
-        print("[ControlTest] Valid request round-trip: PASS")
 
         try expectRejected("Malformed JSON rejected") {
             _ = try SessionRequest.deserialize(
@@ -112,8 +104,6 @@ import Testing
     private static func testCapabilityValidation() throws {
         try SessionCapabilities.videoStreaming.validate()
         try SessionCapabilities.all.validate()
-
-        print("[ControlTest] Valid capabilities accepted: PASS")
 
         try expectRejected("Empty capabilities rejected") {
             try SessionCapabilities(
@@ -167,8 +157,6 @@ import Testing
                 "Capability bitmask \(rawValue)"
             )
         }
-
-        print("[ControlTest] All 256 capability bitmasks: PASS")
     }
 
     private static func testGrantValidation() throws {
@@ -196,8 +184,6 @@ import Testing
         )
 
         #expect(decoded == validGrant)
-
-        print("[ControlTest] Valid grant round-trip: PASS")
 
         let escalatedGrant = SessionGrant(
             version: 1,
@@ -271,8 +257,6 @@ import Testing
 
         try validDenial.validate(against: request)
 
-        print("[ControlTest] Valid denial accepted: PASS")
-
         let wrongDenial = SessionDenial(
             version: 1,
             requestID: UUID(),
@@ -320,8 +304,6 @@ import Testing
         )
 
         try validEnd.validate(against: grant)
-
-        print("[ControlTest] Valid termination accepted: PASS")
 
         let wrongSessionEnd = SessionEnd(
             version: 1,

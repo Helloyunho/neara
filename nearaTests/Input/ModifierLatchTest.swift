@@ -259,7 +259,5 @@ import Testing
                 "releaseAllClears"
             )
         }
-
-        print("[ModifierLatch] ALL CHECKS PASSED")
     }
 }

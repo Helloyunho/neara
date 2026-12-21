@@ -35,7 +35,7 @@ struct PairingScannerSheet: View {
                 // Debug only: the Simulator has no camera, so accept the
                 // pairing code from the `neara.debug.pairingCode` default
                 // (written with `simctl spawn ... defaults write`), falling back
-                // to the clipboard (Mac pairing window → "Copy pairing code").
+                // to the clipboard ("Copy pairing code" in the Mac's pairing window).
                 if !isPairingInProgress && !didScanCode {
                     VStack {
                         Button(String("Paste pairing code")) {  // Debug only, not localized.
@@ -74,8 +74,6 @@ struct PairingScannerSheet: View {
 
                 VStack(spacing: 12) {
                     if isPairingInProgress {
-//                        NearlingView(mood: .searching, size: 64)
-
                         HStack(spacing: 10) {
                             ProgressView()
 
@@ -94,7 +92,7 @@ struct PairingScannerSheet: View {
                                     ? nil : controller.pairingStatus)
 
                         StatusCardView(
-                            status: failureStatus, showDetails: showDiagnostics, nearlingSize: 72)
+                            status: failureStatus, showDetails: showDiagnostics)
 
                         Button("Scan again") {
                             didScanCode = false

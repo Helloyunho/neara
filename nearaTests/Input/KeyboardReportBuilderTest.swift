@@ -249,7 +249,5 @@ import Testing
                 && Session.releasedConsumer == Data([0x02, 0, 0]),
             "Consumer report layout"
         )
-
-        print("[Keyboard] ALL CHECKS PASSED")
     }
 }

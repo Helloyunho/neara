@@ -21,11 +21,6 @@ import Testing
         do {
             try operation()
         } catch {
-            print(
-                "[KeyboardGate] PASS:",
-                name,
-                error
-            )
 
             return
         }
@@ -308,7 +303,6 @@ import Testing
             _ = try wrap(flagged)
         }
 
-        // Actual production framer tests.
         let minScoped = SessionPayload.headerSize + KeyboardInput.minimumPayloadSize
         let maxScoped = SessionPayload.headerSize + KeyboardInput.maximumPayloadSize
         for size in [minScoped - 1, maxScoped + 1] {
@@ -389,7 +383,5 @@ import Testing
         try expectRejected("Truncated keyboard EOF") {
             try truncatedFramer.finish()
         }
-
-        print("[KeyboardGate] ALL CHECKS PASSED")
     }
 }

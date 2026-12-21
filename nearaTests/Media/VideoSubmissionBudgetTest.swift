@@ -26,11 +26,6 @@ import Testing
             guard condition else {
                 throw TestError.failed(description)
             }
-
-            print(
-                "[VideoBudget] PASS:",
-                description
-            )
         }
 
         let budget = VideoSubmissionBudget(
@@ -126,10 +121,6 @@ import Testing
         try check(
             automaticBudget.outstandingCount == 0,
             "Ticket destruction releases capacity"
-        )
-
-        print(
-            "[VideoBudget] ALL CHECKS PASSED"
         )
     }
 }

@@ -32,7 +32,6 @@ struct OnScreenKey: Identifiable, Equatable, Sendable {
 
     // MARK: - Initialization
 
-    // 1) the "real" init: takes an action directly
     init(action: OnScreenKeyAction, label: String, shifted: String? = nil, width: Double = 1) {
         self.action = action
         self.label = label
@@ -40,7 +39,6 @@ struct OnScreenKey: Identifiable, Equatable, Sendable {
         self.width = width
     }
 
-    // 2) your old usage init: turns a usage into an action, then calls #1
     init(_ usage: UInt8, _ label: String, shifted: String? = nil, width: Double = 1) {
         let action: OnScreenKeyAction =
             (0xE0...0xE7).contains(usage)
@@ -50,7 +48,6 @@ struct OnScreenKey: Identifiable, Equatable, Sendable {
 
     // MARK: - Methods
 
-    // 3) the Fn shortcut, now with a body ✨
     static func fn(width: Double = 1) -> Self { Self(action: .fn, label: "fn", width: width) }
 }
 
@@ -189,8 +186,7 @@ extension OnScreenKeyboardLayout {
 
         let escape = OnScreenKey(0x29, "esc", width: 1.5)
 
-        // Move Escape from its existing position,
-        // rather than creating duplicate HID identities.
+        // Escape moves up here, and a layout can't have the same key twice.
         rows = rows.map { row in row.filter { column in !column.keys.contains { $0.usage == 0x29 } }
         }
 

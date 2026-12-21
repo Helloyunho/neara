@@ -75,8 +75,6 @@ import Testing
             wrapped.payload.count == original.payload.count + 16
         )
 
-        print("[Test] Session framing: PASS")
-
         let unwrapped =
             try authorizer.authorizeIncoming(
                 wrapped,
@@ -96,8 +94,6 @@ import Testing
         #expect(unwrapped.type == original.type)
         #expect(unwrapped.flags == original.flags)
 
-        print("[Test] Session roundtrip: PASS")
-
         do {
             _ = try authorizer.authorizeIncoming(
                 wrapped,
@@ -105,9 +101,7 @@ import Testing
             )
 
             Issue.record("Wrong connection accepted")
-
         } catch SessionAuthorizationError.connectionMismatch {
-            print("[Test] Wrong connection: PASS")
         }
 
         let wrongSession = StreamMessage(
@@ -128,9 +122,7 @@ import Testing
             )
 
             Issue.record("Wrong session accepted")
-
         } catch SessionAuthorizationError.sessionMismatch {
-            print("[Test] Wrong session: PASS")
         }
 
         do {
@@ -140,9 +132,7 @@ import Testing
             )
 
             Issue.record("Host touch message accepted")
-
         } catch SessionAuthorizationError.invalidMessageDirection {
-            print("[Test] Wrong direction: PASS")
         }
 
         let malformed = StreamMessage(
@@ -160,9 +150,7 @@ import Testing
             )
 
             Issue.record("Truncated UUID accepted")
-
         } catch SessionAuthorizationError.invalidMessage {
-            print("[Test] Malformed framing: PASS")
         }
 
         let oversized = StreamMessage(
@@ -186,9 +174,7 @@ import Testing
             )
 
             Issue.record("Oversized touch accepted")
-
         } catch SessionAuthorizationError.invalidPayloadSize {
-            print("[Test] Oversized payload: PASS")
         }
 
         try authorizer.endSession(
@@ -253,9 +239,7 @@ import Testing
             )
 
             Issue.record("View-only touch accepted")
-
         } catch SessionAuthorizationError.permissionDenied {
-            print("[Test] View-only touch restriction: PASS")
         }
 
         try authorizer.endSession(
@@ -307,9 +291,7 @@ import Testing
             )
 
             Issue.record("Old session message accepted")
-
         } catch SessionAuthorizationError.sessionMismatch {
-            print("[Test] Old session isolation: PASS")
         }
 
         authorizer.invalidate()
@@ -321,9 +303,7 @@ import Testing
             )
 
             Issue.record("Unauthorized message accepted")
-
         } catch SessionAuthorizationError.permissionDenied {
-            print("[Test] Authorization invalidation: PASS")
         }
     }
 }

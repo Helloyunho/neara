@@ -19,8 +19,6 @@ import Testing
     }
 
     private static func runSuite() throws {
-        var passed = 0
-
         func check(
             _ description: String,
             _ condition: Bool
@@ -28,13 +26,6 @@ import Testing
             guard condition else {
                 throw TestError.failed(description)
             }
-
-            passed += 1
-
-            print(
-                "[LifecyclePolicy] PASS:",
-                description
-            )
         }
 
         let start = ContinuousClock().now
@@ -528,12 +519,6 @@ import Testing
                     generation: generationB,
                     fence: fence
                 )
-        )
-
-        print(
-            "[LifecyclePolicy] ALL",
-            passed,
-            "TESTS PASSED"
         )
     }
 }
