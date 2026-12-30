@@ -9,7 +9,7 @@ import Foundation
 
 /// A session control payload encoded as size-bounded JSON.
 protocol BoundedJSONMessage: Codable {
-    static var maximumPayloadSize: Int { get }
+    nonisolated static var maximumPayloadSize: Int { get }
 
     func validate() throws
 }
@@ -61,7 +61,7 @@ enum MacUnlockOutcome: String, Codable, Equatable, Sendable {
 /// Host to iPad: whether the Mac is locked and whether it can be unlocked.
 struct MacUnlockStatus: BoundedJSONMessage, Equatable, Sendable {
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 256
+    nonisolated static let maximumPayloadSize = 256
 
     let version: UInt8
     let isLocked: Bool
@@ -89,7 +89,7 @@ struct MacUnlockStatus: BoundedJSONMessage, Equatable, Sendable {
 /// iPad to host: asks for a nonce to sign.
 struct MacUnlockChallengeRequest: BoundedJSONMessage, Equatable, Sendable {
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 256
+    nonisolated static let maximumPayloadSize = 256
 
     let version: UInt8
     let requestID: UUID
@@ -109,7 +109,7 @@ struct MacUnlockChallengeRequest: BoundedJSONMessage, Equatable, Sendable {
 /// Host to iPad: a single-use nonce for the request with the same ID.
 struct MacUnlockChallenge: BoundedJSONMessage, Equatable, Sendable {
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 512
+    nonisolated static let maximumPayloadSize = 512
     static let nonceSize = 32
 
     let version: UInt8
@@ -140,7 +140,7 @@ struct MacUnlockChallenge: BoundedJSONMessage, Equatable, Sendable {
 /// iPad to host: the Secure Enclave signature over the challenge.
 struct MacUnlockProof: BoundedJSONMessage, Equatable, Sendable {
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 1024
+    nonisolated static let maximumPayloadSize = 1024
     static let maximumSignatureSize = 80
     static let publicKeySize = 65
 
@@ -182,7 +182,7 @@ struct MacUnlockProof: BoundedJSONMessage, Equatable, Sendable {
 /// Host to iPad: how the request ended.
 struct MacUnlockResult: BoundedJSONMessage, Equatable, Sendable {
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 256
+    nonisolated static let maximumPayloadSize = 256
 
     let version: UInt8
     let requestID: UUID

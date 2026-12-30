@@ -37,6 +37,7 @@ import os
 
     private var filter = GamepadStateFilter()
     private var isAccepting = true
+    private var acceptanceGeneration: UInt64 = 0
 
     /// Newest snapshot per slot that has not been dispatched yet.
     private var pending: [GamepadInput?] = Array(repeating: nil, count: GamepadInput.maximumSlots)
@@ -118,7 +119,8 @@ import os
 
     private func apply(_ input: GamepadInput, slot: Int) async {
         if input.isConnected {
-            guard !attachFailed[slot] else { return }
+            let generation = acceptanceGeneration
+            guard isAccepting, !attachFailed[slot] else { return }
 
             if !attached[slot] {
                 guard await backend.attach(slot: slot) else {
@@ -128,8 +130,15 @@ import os
                     return
                 }
 
+                guard isAccepting, acceptanceGeneration == generation else {
+                    await backend.detach(slot: slot)
+                    return
+                }
+
                 attached[slot] = true
             }
+
+            guard isAccepting, acceptanceGeneration == generation else { return }
 
             await dispatch(VirtualGamepadReports.build(input), slot: slot)
         } else {
@@ -201,12 +210,14 @@ import os
     func startAccepting() {
         guard !isAccepting else { return }
 
+        acceptanceGeneration &+= 1
         filter = GamepadStateFilter()
         isAccepting = true
     }
 
     /// Synchronously stops taking input. Follow with `removeAll()`.
     func stopAccepting() {
+        acceptanceGeneration &+= 1
         isAccepting = false
 
         for slot in pending.indices {
@@ -219,9 +230,18 @@ import os
     func removeAll() async {
         stopAccepting()
 
+        let generation = acceptanceGeneration
+
         if let drainTask { await drainTask.value }
 
-        for slot in attached.indices { await removeDevice(slot: slot) }
+        guard acceptanceGeneration == generation else { return }
+
+        for slot in attached.indices {
+            guard acceptanceGeneration == generation else { return }
+            await removeDevice(slot: slot)
+        }
+
+        guard acceptanceGeneration == generation else { return }
 
         latestConnected = Array(repeating: false, count: GamepadInput.maximumSlots)
     }

@@ -517,6 +517,8 @@ extension ClientController {
 
     /// Ends the session and lets go of everything still held on the Mac.
     func disconnectSession() {
+        displayConfigReconnectTask?.cancel()
+        displayConfigReconnectTask = nil
         releaseRemoteTouches()
         releaseRemoteKeys()
         releaseRemoteGamepads()

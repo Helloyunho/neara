@@ -8,7 +8,7 @@
 import Foundation
 import os
 
-final class SessionAudioSender {
+nonisolated final class SessionAudioSender: @unchecked Sendable {
     // MARK: - Private Properties
 
     private let scope: SessionWorkScope

@@ -10,7 +10,7 @@ import Network
 import os
 
 extension NearaServer {
-    func sendSessionData(
+    nonisolated func sendSessionData(
         _ data: Data, context: SessionContext, ticket: VideoSubmissionBudget.Ticket? = nil
     ) {
         queue.async { [weak self] in

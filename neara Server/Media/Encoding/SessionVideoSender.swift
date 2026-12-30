@@ -8,7 +8,7 @@
 import Foundation
 import os
 
-final class SessionVideoSender {
+nonisolated final class SessionVideoSender: @unchecked Sendable {
     // MARK: - Private Types
 
     private enum State: Equatable {
@@ -285,11 +285,13 @@ final class SessionVideoSender {
     /// Open and still wanted by the session. Callers hold the lock.
     private var isLiveLocked: Bool { state != .closed && scope.isActive }
 
+    private var pendingFailureReason: String?
+
     private func failLocked(_ reason: String) {
         guard state != .closed else { return }
 
         tearDownLocked()
-        onFailure(reason)
+        pendingFailureReason = reason
     }
 
     private func tearDownLocked() {
@@ -495,8 +497,8 @@ final class SessionVideoSender {
     }
 
     func send(_ message: StreamMessage, longTermReferenceToken: Int? = nil) {
-        lock.withLock {
-            guard isLiveLocked else { return }
+        let failureReason: String? = lock.withLock {
+            guard isLiveLocked else { return nil }
 
             switch message.type {
             case .videoConfiguration:
@@ -513,7 +515,13 @@ final class SessionVideoSender {
 
             default: failLocked("Invalid video message type")
             }
+
+            let reason = pendingFailureReason
+            pendingFailureReason = nil
+            return reason
         }
+
+        if let failureReason { onFailure(failureReason) }
     }
 
     func close() {

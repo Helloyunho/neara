@@ -7,7 +7,7 @@
 
 import Foundation
 
-final class VideoSubmissionBudget: @unchecked Sendable {
+nonisolated final class VideoSubmissionBudget: @unchecked Sendable {
     // MARK: - Private Properties
 
     private let lock = NSLock()
@@ -28,7 +28,7 @@ final class VideoSubmissionBudget: @unchecked Sendable {
 
     // MARK: - Types
 
-    final class Ticket: @unchecked Sendable {
+    nonisolated final class Ticket: @unchecked Sendable {
         private let lock = NSLock()
 
         private var owner: VideoSubmissionBudget?

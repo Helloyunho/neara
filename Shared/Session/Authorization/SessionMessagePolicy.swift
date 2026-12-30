@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct SessionMessagePolicy {
+nonisolated struct SessionMessagePolicy {
 
     let senderRole: DeviceRole
     let requiredCapability: SessionCapabilities
@@ -25,7 +25,7 @@ struct SessionMessagePolicy {
     }
 }
 
-extension SessionMessagePolicy {
+nonisolated extension SessionMessagePolicy {
     static func policy(for type: MessageType) -> Self? {
         switch type {
         case .videoConfiguration:

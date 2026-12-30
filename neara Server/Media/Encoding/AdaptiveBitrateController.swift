@@ -12,11 +12,11 @@
 
 import Foundation
 
-struct AdaptiveBitrateController: Equatable, Sendable {
+nonisolated struct AdaptiveBitrateController: Equatable, Sendable {
     // MARK: - Types
 
     /// What the link did during one tick.
-    struct Observation: Equatable, Sendable {
+    nonisolated struct Observation: Equatable, Sendable {
         /// Frames the send budget dropped.
         var droppedFrames: UInt64 = 0
 

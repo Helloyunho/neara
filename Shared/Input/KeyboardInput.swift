@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct KeyboardInput: Equatable, Sendable {
+nonisolated struct KeyboardInput: Equatable, Sendable {
     // MARK: - Properties
 
     static let maximumKeys = 32

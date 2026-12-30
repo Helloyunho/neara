@@ -42,6 +42,8 @@ struct UnlockSettingsTab: View {
     }
 
     private func savePassword() {
+        guard !isWorking, !password.isEmpty else { return }
+
         let entered = password
         password = ""
         isWorking = true
@@ -104,7 +106,9 @@ struct UnlockSettingsTab: View {
 
             if isEnteringPassword {
                 Section {
-                    SecureField("Mac login password", text: $password).onSubmit { savePassword() }
+                    SecureField("Mac login password", text: $password)
+                        .disabled(isWorking)
+                        .onSubmit { savePassword() }
 
                     HStack {
                         Button("Cancel") {

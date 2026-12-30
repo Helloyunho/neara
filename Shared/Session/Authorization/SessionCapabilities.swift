@@ -27,7 +27,7 @@ enum SessionAuthorizationError: Error {
     case requestLimitExceeded
 }
 
-struct SessionCapabilities: OptionSet, Codable, Sendable {
+nonisolated struct SessionCapabilities: OptionSet, Codable, Sendable {
     static let videoStreaming = Self(rawValue: 1 << 0)
 
     static let touchInput = Self(rawValue: 1 << 1)
@@ -69,7 +69,7 @@ struct SessionCapabilities: OptionSet, Codable, Sendable {
     let rawValue: UInt16
 }
 
-extension SessionCapabilities {
+nonisolated extension SessionCapabilities {
     func validate(allowEmpty: Bool = false) throws {
         guard rawValue & ~Self.known.rawValue == 0 else {
             throw SessionAuthorizationError.unknownCapabilities

@@ -163,11 +163,15 @@ extension ClientController {
 
         disconnectSession()
 
-        Task { @MainActor [weak self] in
+        displayConfigReconnectTask?.cancel()
+        displayConfigReconnectTask = Task { @MainActor [weak self] in
             // Let the old session finish closing before opening the next.
-            try? await Task.sleep(for: .milliseconds(600))
+            do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
 
-            self?.openPairedMac(fingerprint: fingerprint, fallbackName: name)
+            guard let self, !Task.isCancelled else { return }
+
+            self.displayConfigReconnectTask = nil
+            self.openPairedMac(fingerprint: fingerprint, fallbackName: name)
         }
     }
 

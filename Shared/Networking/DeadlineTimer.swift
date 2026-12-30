@@ -19,6 +19,10 @@ import Foundation
         return ContinuousClock().now < deadline
     }
 
+    // MARK: - Lifecycle
+
+    isolated deinit { task?.cancel() }
+
     // MARK: - Methods
 
     @discardableResult func arm(duration: Duration, onTimeout: @escaping @MainActor () -> Void)

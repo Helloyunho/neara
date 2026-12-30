@@ -54,6 +54,9 @@ extension HostController {
         let context = SessionContext(connectionID: peer.connectionID, sessionID: sessionID)
 
         server.revokeSession(context)
+        peer.fileReceiver.cancelAll()
+        peer.fileSender?.close()
+        peer.fileSender = nil
         endPeerSession(peer)
         peer.sessionResources.end(context)
 
@@ -69,8 +72,10 @@ extension HostController {
 
         let fingerprint = peer.fingerprint
         let endID = UUID()
+        let previousEndTask = pendingSessionEndTasks[fingerprint]
 
         let task = Task { @MainActor [weak self] in
+            await previousEndTask?.value
             await session.end()
 
             if let self, self.pendingSessionEndTaskIDs[fingerprint] == endID {

@@ -418,13 +418,19 @@ extension ClientController {
         pairingStatus = String(
             localized: "Contacting \(host.name)...", comment: "The argument is the Mac's name.")
 
+        let ringID = UUID()
+        doorbellRingID = ringID
+
         doorbellRingTask?.cancel()
         doorbellRingTask = Task { @MainActor [weak self] in
             guard let self else { return }
 
             defer {
-                self.isRingingDoorbell = false
-                self.doorbellRingTask = nil
+                if self.doorbellRingID == ringID {
+                    self.isRingingDoorbell = false
+                    self.doorbellRingTask = nil
+                    self.doorbellRingID = nil
+                }
             }
 
             do {

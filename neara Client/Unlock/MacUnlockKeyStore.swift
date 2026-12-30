@@ -71,7 +71,10 @@ nonisolated enum MacUnlockKeyStore {
             let accessControl = SecAccessControlCreateWithFlags(
                 nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
                 [.privateKeyUsage, .biometryCurrentSet], &error)
-        else { throw KeyError.biometryUnavailable }
+        else {
+            _ = error?.takeRetainedValue()
+            throw KeyError.biometryUnavailable
+        }
 
         let key: SecureEnclave.P256.Signing.PrivateKey
         do { key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: accessControl) } catch {

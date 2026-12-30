@@ -115,9 +115,14 @@ import os
 
         let partURL = directory.appendingPathComponent(".\(offer.transferID.uuidString).neara-part")
 
-        guard FileManager.default.createFile(atPath: partURL.path, contents: nil),
-            let handle = try? FileHandle(forWritingTo: partURL)
-        else { return FileStatus(transferID: offer.transferID, state: .failed) }
+        guard FileManager.default.createFile(atPath: partURL.path, contents: nil) else {
+            return FileStatus(transferID: offer.transferID, state: .failed)
+        }
+
+        guard let handle = try? FileHandle(forWritingTo: partURL) else {
+            try? FileManager.default.removeItem(at: partURL)
+            return FileStatus(transferID: offer.transferID, state: .failed)
+        }
 
         let started = Transfer(
             id: offer.transferID, name: name, size: offer.size, partURL: partURL, handle: handle)

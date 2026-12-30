@@ -11,8 +11,8 @@ import Foundation
 
 /// What the session Live Activity shows. The app and the widget extension
 /// both compile this file, so they agree on its shape.
-struct SessionActivityAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
+nonisolated struct SessionActivityAttributes: ActivityAttributes {
+    nonisolated struct ContentState: Codable, Hashable {
         /// The app is in the background: sound keeps playing, but the picture is paused.
         var isVideoPaused: Bool
     }

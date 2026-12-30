@@ -10,7 +10,7 @@ import CoreVideo
 import Foundation
 import ScreenCaptureKit
 
-final class CaptureTimebase {
+nonisolated final class CaptureTimebase: @unchecked Sendable {
     // MARK: - Private Properties
 
     private let lock = NSLock()
@@ -61,7 +61,7 @@ final class CaptureTimebase {
     }
 }
 
-final class DisplayCaptureOutput: NSObject, SCStreamOutput {
+nonisolated final class DisplayCaptureOutput: NSObject, SCStreamOutput, @unchecked Sendable {
     // MARK: - Private Properties
 
     private let encoder: VideoEncoder
@@ -84,34 +84,40 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
     private func handleEncodedFrame(_ frame: EncodedVideoFrame) {
         let sampleBuffer = frame.sampleBuffer
 
-        outputLock.lock()
-        defer { outputLock.unlock() }
-
-        guard !stopped, scope.isActive, let format = sampleBuffer.formatDescription,
+        guard scope.isActive, let format = sampleBuffer.formatDescription,
             let lengthSize = format.nalUnitHeaderLength,
             let payload = extractData(from: sampleBuffer),
             let units = parseNALUnits(payload, lengthSize: lengthSize)
         else { return }
 
         let isKeyframe = units.contains { $0.isKeyframe(codec: encoder.codec) }
+        guard let timestamp = makeTimestamp(from: sampleBuffer) else { return }
+
+        var messages: [(StreamMessage, Int?)] = []
+
+        outputLock.lock()
+        guard !stopped, scope.isActive else {
+            outputLock.unlock()
+            return
+        }
 
         if !configurationSent || isKeyframe {
-            guard isKeyframe else { return }
+            guard isKeyframe else {
+                outputLock.unlock()
+                return
+            }
 
             let config = VideoConfiguration(
                 codec: encoder.codec, nalLengthSize: UInt8(lengthSize),
                 parameterSets: Array(format.parameterSets))
 
-            let message = StreamMessage(
+            let configMessage = StreamMessage(
                 type: .videoConfiguration, flags: [], sequenceNumber: seqNumber, timestamp: 0,
                 payload: config.serialize())
-
-            deliver(message, token: nil)
-
+            seqNumber &+= 1
+            messages.append((configMessage, nil))
             configurationSent = true
         }
-
-        guard let timestamp = makeTimestamp(from: sampleBuffer) else { return }
 
         var flags: MessageFlags = []
         if isKeyframe {
@@ -120,17 +126,17 @@ final class DisplayCaptureOutput: NSObject, SCStreamOutput {
             flags.insert(.recoveryPoint)
         }
 
-        let message = StreamMessage(
+        let frameMessage = StreamMessage(
             type: .videoFrame, flags: flags, sequenceNumber: seqNumber, timestamp: timestamp,
             payload: payload)
-
-        deliver(message, token: frame.longTermReferenceToken)
-    }
-
-    private func deliver(_ message: StreamMessage, token: Int?) {
         seqNumber &+= 1
-        guard scope.isActive else { return }
-        onEncodedMessage(message, token)
+        messages.append((frameMessage, frame.longTermReferenceToken))
+        outputLock.unlock()
+
+        for (message, token) in messages {
+            guard scope.isActive else { return }
+            onEncodedMessage(message, token)
+        }
     }
 
     private func makeTimestamp(from sampleBuffer: CMSampleBuffer) -> UInt64? {

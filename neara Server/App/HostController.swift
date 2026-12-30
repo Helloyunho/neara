@@ -218,6 +218,18 @@ nonisolated final class AllowedClientFingerprintStore: @unchecked Sendable {
         NearaLog.app.info("HostController created: \(self.instanceID.uuidString, privacy: .public)")
     }
 
+    isolated deinit {
+        if let screenParametersObserver {
+            NotificationCenter.default.removeObserver(screenParametersObserver)
+        }
+        if let screensWakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(screensWakeObserver)
+        }
+        if let unlockIdentityRetryObserver {
+            DistributedNotificationCenter.default().removeObserver(unlockIdentityRetryObserver)
+        }
+    }
+
     // MARK: - Methods
 
     func peer(for connectionID: UUID) -> HostPeer? { peers[connectionID] }

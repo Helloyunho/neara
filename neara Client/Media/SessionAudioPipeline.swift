@@ -19,6 +19,8 @@ import os
     private static let opusMaximumBufferedSeconds: TimeInterval = 0.220
     private static let opusDrainResumeThresholdSeconds: TimeInterval = 0.060
     private static let maximumPLCFramesPerGap = 3
+    private static var audioSessionTask: Task<Void, Never>?
+    private static var activeSessionOwner: ObjectIdentifier?
 
     private var stopped = false
     private var audioSessionActivated = false
@@ -41,11 +43,22 @@ import os
     // MARK: - Private Methods
 
     private func deactivateAudioSession() {
-        guard audioSessionActivated else { return }
-
+        let owner = ObjectIdentifier(self)
+        let wasOwner = Self.activeSessionOwner == owner
+        let wasActivated = audioSessionActivated
         audioSessionActivated = false
 
-        Task { @MainActor in
+        guard wasActivated || wasOwner else { return }
+
+        if wasOwner { Self.activeSessionOwner = nil }
+
+        let previous = Self.audioSessionTask
+        Self.audioSessionTask = Task { @MainActor in
+            await previous?.value
+
+            // Skip deactivation if a newer pipeline (or a resumed self) claimed ownership.
+            guard Self.activeSessionOwner == nil else { return }
+
             do {
                 _ = try await AVAudioSession.sharedInstance().deactivate(
                     options: .notifyOthersOnDeactivation)
@@ -176,14 +189,27 @@ import os
     private func activateAudioSessionAndRun(
         generation: UInt64, failureLabel: String, action: @escaping @MainActor () throws -> Void
     ) {
-        Task { @MainActor [weak self] in
+        let owner = ObjectIdentifier(self)
+        Self.activeSessionOwner = owner
+
+        let previous = Self.audioSessionTask
+        Self.audioSessionTask = Task { @MainActor [weak self] in
+            await previous?.value
+
+            guard let self, !self.stopped, !self.isSuspended,
+                self.playbackGeneration == generation,
+                Self.activeSessionOwner == owner
+            else { return }
+
             do {
                 _ = try await AVAudioSession.sharedInstance().activate(options: [])
 
-                guard let self, !self.stopped, !self.isSuspended,
-                    self.playbackGeneration == generation
+                guard !self.stopped, !self.isSuspended,
+                    self.playbackGeneration == generation,
+                    Self.activeSessionOwner == owner
                 else {
-                    if self?.stopped == true || self?.isSuspended == true {
+                    if Self.activeSessionOwner == owner {
+                        Self.activeSessionOwner = nil
                         _ = try? await AVAudioSession.sharedInstance().deactivate(
                             options: .notifyOthersOnDeactivation)
                     }
@@ -193,7 +219,7 @@ import os
                 self.audioSessionActivated = true
                 try action()
             } catch {
-                guard let self, !self.stopped, !self.isSuspended,
+                guard !self.stopped, !self.isSuspended,
                     self.playbackGeneration == generation
                 else { return }
 

@@ -15,6 +15,14 @@ import Observation
 
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
+    // MARK: - Lifecycle
+
+    isolated deinit {
+        for observer in observers {
+            DistributedNotificationCenter.default().removeObserver(observer)
+        }
+    }
+
     // MARK: - Private Methods
 
     private static func currentlyLocked() -> Bool {

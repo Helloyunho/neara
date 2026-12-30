@@ -27,6 +27,14 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
     private var hasScanned = false
+    private var isDisappearing = false
+
+    // MARK: - Lifecycle
+
+    deinit {
+        let session = session
+        captureQueue.async { if session.isRunning { session.stopRunning() } }
+    }
 
     // MARK: - Private Methods
 
@@ -71,8 +79,17 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 
                 self.session.startRunning()
 
-                DispatchQueue.main.async { self.setupPreview(camera: camera) }
-            } catch { DispatchQueue.main.async { self.onError?(error) } }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    guard !self.isDisappearing else {
+                        self.stopCapture()
+                        return
+                    }
+                    self.setupPreview(camera: camera)
+                }
+            } catch {
+                DispatchQueue.main.async { [weak self] in self?.onError?(error) }
+            }
         }
     }
 
@@ -121,8 +138,10 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-
-                DispatchQueue.main.async { if granted { self?.startCapture() } }
+                DispatchQueue.main.async {
+                    guard let self, granted, !self.isDisappearing else { return }
+                    self.startCapture()
+                }
             }
 
         default: break
@@ -163,12 +182,21 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
         previewLayer?.frame = view.bounds
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+
+        isDisappearing = false
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
 
+        isDisappearing = true
         rotationObservation?.invalidate()
         rotationObservation = nil
         rotationCoordinator = nil
+        previewLayer?.removeFromSuperlayer()
+        previewLayer = nil
         stopCapture()
     }
 

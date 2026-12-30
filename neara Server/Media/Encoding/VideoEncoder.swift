@@ -12,7 +12,7 @@ import VideoToolbox
 import os
 
 /// Per-frame instructions for the encoder.
-struct VideoEncodeRequest: Equatable, Sendable {
+nonisolated struct VideoEncodeRequest: Equatable, Sendable {
     /// Start a new chain with a keyframe.
     var forceKeyframe = false
 
@@ -25,7 +25,7 @@ struct VideoEncodeRequest: Equatable, Sendable {
 }
 
 /// One frame out of the encoder.
-struct EncodedVideoFrame {
+nonisolated struct EncodedVideoFrame {
     let sampleBuffer: CMSampleBuffer
 
     /// Encoded with `forceLongTermRefresh`.
@@ -43,7 +43,7 @@ enum VideoEncoderError: Error {
     case prepareFailed(OSStatus)
 }
 
-final class VideoEncoder {
+nonisolated final class VideoEncoder: @unchecked Sendable {
     // MARK: - Private Properties
 
     private let submissionBudget = VideoSubmissionBudget(limit: 4)

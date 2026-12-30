@@ -208,6 +208,8 @@ enum TLSConfiguration {
                 metadata.securityProtocolMetadata)
         else { return false }
 
+        defer { free(UnsafeMutablePointer(mutating: negotiated)) }
+
         return String(cString: negotiated) == pairingALPN
     }
 

@@ -167,6 +167,10 @@ import os
     func stop() {
         for motor in [leftHandle, rightHandle, leftTrigger, rightTrigger, single] {
             set(0, on: motor)
+            motor.engine?.stop(completionHandler: nil)
+            motor.player = nil
+            motor.engine = nil
+            motor.level = 0
         }
     }
 }

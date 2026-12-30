@@ -45,6 +45,14 @@ import os
     /// before the reset do not corrupt the queued-frame count.
     private var playerGeneration = 0
 
+    // MARK: - Lifecycle
+
+    isolated deinit {
+        if let configurationObserver {
+            NotificationCenter.default.removeObserver(configurationObserver)
+        }
+    }
+
     // MARK: - Private Methods
 
     private static func deviceID(forUID uid: String) -> AudioDeviceID? {
@@ -207,6 +215,7 @@ import os
         player?.stop()
         engine?.stop()
 
+        playerGeneration &+= 1
         player = nil
         engine = nil
         format = nil

@@ -72,6 +72,8 @@ nonisolated final class OpusAudioEncoder {
         var packets: [Data] = []
         var offset = 0
 
+        defer { if offset > 0 { pendingSamples.removeFirst(offset) } }
+
         while pendingSamples.count - offset >= frameFloatCount {
             let encodedLength: Int32 = pendingSamples.withUnsafeBufferPointer { pcmPtr in
                 packetBuffer.withUnsafeMutableBufferPointer { outPtr in
@@ -81,16 +83,14 @@ nonisolated final class OpusAudioEncoder {
                 }
             }
 
+            offset += frameFloatCount
+
             guard encodedLength >= 0 else { throw OpusCodecError.encodeFailed(encodedLength) }
 
             if encodedLength > 0 {
                 packets.append(Data(packetBuffer[0..<Int(encodedLength)]))
             }
-
-            offset += frameFloatCount
         }
-
-        if offset > 0 { pendingSamples.removeFirst(offset) }
 
         return packets
     }

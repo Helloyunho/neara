@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct LatencyProbe: Equatable, Sendable {
+nonisolated struct LatencyProbe: Equatable, Sendable {
 
     static let payloadSize = 8
 
@@ -32,7 +32,7 @@ struct LatencyProbe: Equatable, Sendable {
     }
 }
 
-struct LatencyProbeReply: Equatable, Sendable {
+nonisolated struct LatencyProbeReply: Equatable, Sendable {
     static let payloadSize = 16
 
     let clientMicros: UInt64

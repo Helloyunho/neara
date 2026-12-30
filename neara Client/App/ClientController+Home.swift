@@ -24,6 +24,9 @@ extension ClientController {
     // MARK: - Private Methods
 
     func openPairedMac(fingerprint: Data, fallbackName: String) {
+        displayConfigReconnectTask?.cancel()
+        displayConfigReconnectTask = nil
+
         guard let device = trustedDeviceDirectory.device(fingerprint: fingerprint) else {
             let raw = "Unknown trusted host"
             connectFlow = .failed(

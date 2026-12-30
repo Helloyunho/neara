@@ -70,6 +70,7 @@ import os
     var pendingManualPairingID: UUID?
 
     @ObservationIgnored var doorbellRingTask: Task<Void, Never>?
+    @ObservationIgnored var doorbellRingID: UUID?
 
     var provisionalHost: PairingCard?
     var provisionalRequestID: UUID?
@@ -113,6 +114,7 @@ import os
     @ObservationIgnored var lastRequestedDisplayConfiguration: DisplayConfigurationRequest?
 
     @ObservationIgnored var displayConfigurationDebounceTask: Task<Void, Never>?
+    @ObservationIgnored var displayConfigReconnectTask: Task<Void, Never>?
 
     var sessionStatusMessage: String?
     var sessionVideoPipeline: SessionVideoPipeline?

@@ -325,7 +325,7 @@ extension HostController {
             session.context.connectionID == connectionID
         else { return }
 
-        Task { @MainActor in await session.apply(capabilities: newCapabilities) }
+        session.applyCapabilities(newCapabilities)
 
         sendMacUnlockStatus(to: peer)
     }

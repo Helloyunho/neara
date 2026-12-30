@@ -18,7 +18,7 @@ struct PermissionChangeRequest: Codable, Equatable, Sendable {
     // MARK: - Properties
 
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 1024
+    nonisolated static let maximumPayloadSize = 1024
 
     let version: UInt8
     let requestID: UUID
@@ -67,7 +67,7 @@ struct PermissionChangeResult: Codable, Equatable, Sendable {
     // MARK: - Properties
 
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 1024
+    nonisolated static let maximumPayloadSize = 1024
 
     let version: UInt8
     let requestID: UUID
@@ -124,7 +124,7 @@ struct DisplayConfigurationRequest: Codable, Equatable, Sendable {
     // MARK: - Properties
 
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 1024
+    nonisolated static let maximumPayloadSize = 1024
 
     let version: UInt8
     let pointWidth: UInt16
@@ -215,7 +215,7 @@ struct DisplayConfigurationApplied: Codable, Equatable, Sendable {
     // MARK: - Properties
 
     static let currentVersion: UInt8 = 1
-    static let maximumPayloadSize = 1024
+    nonisolated static let maximumPayloadSize = 1024
 
     let version: UInt8
     let mode: DisplayMode

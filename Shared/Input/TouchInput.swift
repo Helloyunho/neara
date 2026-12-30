@@ -13,14 +13,14 @@ struct TouchContact {
     var isTouching: Bool
 }
 
-struct NormalizedTouchContact: Equatable {
+nonisolated struct NormalizedTouchContact: Equatable {
     let id: UInt8
     let x: UInt16
     let y: UInt16
     let isTouching: Bool
 }
 
-struct TouchInput: Equatable {
+nonisolated struct TouchInput: Equatable {
     // MARK: - Properties
 
     nonisolated static let maxContacts = 5

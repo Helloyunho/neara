@@ -616,25 +616,35 @@ enum HostSessionError: Error {
         return try await work.value
     }
 
-    func apply(capabilities: SessionCapabilities) async {
+    func applyCapabilities(_ capabilities: SessionCapabilities) {
         grant = SessionGrant(
             version: grant.version, sessionID: grant.sessionID, requestID: grant.requestID,
             pairingRequestID: grant.pairingRequestID, grantedCapabilities: capabilities)
 
         if !capabilities.contains(.microphone) { stopMicrophone() }
 
-        if capabilities.contains(.gamepad) {
-            if !isEnded { gamepadDevices.startAccepting() }
-        } else {
-            await gamepadDevices.removeAll()
-        }
-
         guard !isEnded else { return }
 
+        Task { @MainActor [weak self] in
+            await self?.reconcileCapabilities()
+        }
+    }
+
+    private func reconcileCapabilities() async {
         await enqueueLifecycleOperation {
+            guard !self.isEnded, self.scope.isActive else { return }
+
+            let capabilities = self.grant.grantedCapabilities
+
+            if capabilities.contains(.gamepad) {
+                self.gamepadDevices.startAccepting()
+            } else {
+                await self.gamepadDevices.removeAll()
+            }
+
             guard !self.isEnded, self.scope.isActive, self.isStarted else { return }
 
-            let targetPlan = HostSessionResourcePlan.plan(for: self.grant.grantedCapabilities)
+            let targetPlan = HostSessionResourcePlan.plan(for: capabilities)
             let actions = self.activePlan.transition(to: targetPlan)
 
             for action in actions {

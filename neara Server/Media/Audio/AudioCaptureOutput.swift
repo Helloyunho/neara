@@ -11,7 +11,7 @@ import Foundation
 import ScreenCaptureKit
 import os
 
-final class AudioCaptureOutput: NSObject, SCStreamOutput {
+nonisolated final class AudioCaptureOutput: NSObject, SCStreamOutput, @unchecked Sendable {
     // MARK: - Private Types
 
     private enum AudioCaptureError: Error {

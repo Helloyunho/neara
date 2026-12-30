@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct SessionPayload: Equatable {
+nonisolated struct SessionPayload: Equatable {
     static let headerSize = 16
 
     let sessionID: UUID
@@ -60,7 +60,7 @@ struct EndedSessionDrain {
     }
 }
 
-enum SessionMessageGate {
+nonisolated enum SessionMessageGate {
     // MARK: - Private Methods
 
     private static func authorizedPolicy(

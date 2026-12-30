@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct AudioConfiguration: Equatable, Sendable {
+nonisolated struct AudioConfiguration: Equatable, Sendable {
     // MARK: - Private Properties
 
     private static let opusHeadSignature = Data("OpusHead".utf8)
