@@ -31,12 +31,10 @@ You can edit address after pairing too!
   - Approve or reject on Mac
   - Done! Yayyyyyyyyy!!
 ## Building
-1. Copy-paste `Local.xcconfig.example` to `Local.xcconfig`
-2. Edit the file as your value
-3. Open the project file on Xcode
+1. Open the project file on Xcode
 ### macOS
-4. Build for neara Server
+2. Build for neara Server
 ### iOS
-4. Build for neara Client
+2. Build for neara Client
 ## Maybe...
 Consider sponsoring me..? You can do it through GitHub Sponsor or ko-fi!
