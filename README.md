@@ -36,8 +36,6 @@ You can edit address after pairing too!
 3. Open the project file on Xcode
 ### macOS
 4. Build for neara Server
-> [!NOTE]
-> neara Server requires HID Virtual Device entitlement which requires Apple's approval... If you don't have one then you should uncomment `SERVER_ENTITLEMENTS` in `Local.xcconfig`!
 ### iOS
 4. Build for neara Client
 ## Maybe...
